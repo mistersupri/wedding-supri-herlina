@@ -23,6 +23,7 @@ import cornerBr from './assets/corner-br.webp';
 import sprigB from './assets/sprig-b.webp';
 import sprigD from './assets/sprig-d.webp';
 import rings from './assets/rings.webp';
+import bouquet from './assets/bouquet.webp';
 import garland from './assets/garland.webp';
 import divider from './assets/divider.webp';
 import seal from './assets/seal.webp';
@@ -360,7 +361,7 @@ const Events: React.FC = () => {
         </Reveal>
         {inv.events.map((e, i) => (
           <Reveal repeat key={e.id} className="lp-event" delay={i * 0.08}>
-            <img className="lp-event-rings" data-anim="pop" src={rings} alt="" aria-hidden="true" loading="lazy" />
+            <img className={`lp-event-rings ${/resepsi/i.test(e.title) ? 'is-bouquet' : ''}`} data-anim="pop" src={/resepsi/i.test(e.title) ? bouquet : rings} alt="" aria-hidden="true" loading="lazy" />
             <h3>{e.title}</h3>
             <p className="lp-event-time">Pukul {timeRange(e)}</p>
             {e.date && <p className="lp-event-date">{e.date}</p>}

@@ -2193,3 +2193,10 @@ input.lp-code {
     font-size: 18px;
   }
 }
+
+/* The reception column shows a bouquet where the ceremony shows the rings. */
+.lp .lp-event-rings.is-bouquet {
+  width: 112px;
+  aspect-ratio: auto;
+  margin-bottom: 0;
+}
