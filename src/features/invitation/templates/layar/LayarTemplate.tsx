@@ -7,7 +7,6 @@ import { useCopy } from '../../../../hooks/useCopy.js';
 import { useActiveSection } from '../../../../hooks/useActiveSection.js';
 import { dateParts, formatDateTime, initials } from '../../../../lib/format.js';
 import { googleCalendarUrl } from '../../../../lib/calendar.js';
-import { Reveal } from '../../../../components/ui/Reveal.js';
 import { GalleryLightbox } from '../../../../components/wedding/GalleryLightbox.js';
 import { GiftQrDialog, timeRange, useTemplateFonts, usePhotoPool } from '../shared/kit.js';
 import { TemplateRsvp } from '../shared/TemplateRsvp.js';
@@ -21,12 +20,10 @@ import swagBottom from './assets/swag-bottom.webp';
 import cornerLeft from './assets/corner-left.webp';
 import cornerBr from './assets/corner-br.webp';
 import sprigB from './assets/sprig-b.webp';
-import sprigD from './assets/sprig-d.webp';
 import rings from './assets/rings.webp';
 import bouquet from './assets/bouquet.webp';
 import garland from './assets/garland.webp';
 import divider from './assets/divider.webp';
-import seal from './assets/seal.webp';
 import { GalleryRibbon } from './GalleryRibbon.js';
 import './layar.css';
 
@@ -40,6 +37,18 @@ const NAV = [
   { id: 'galeri', label: 'Galeri' },
   { id: 'rsvp', label: 'RSVP' },
 ];
+
+/** Rises into place as it scrolls into view (see useScrollAnimations); `repeat` is accepted for older call sites and always applies. */
+const Reveal: React.FC<{ children: React.ReactNode; className?: string; delay?: number; as?: 'div' | 'li'; repeat?: boolean }> = ({
+  children,
+  className,
+  delay = 0,
+  as: Tag = 'div',
+}) => (
+  <Tag className={className} data-anim="rise" style={{ '--d': `${delay}s` } as React.CSSProperties}>
+    {children}
+  </Tag>
+);
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const igHandle = (ig: string) => ig.replace('@', '').trim();
@@ -81,17 +90,39 @@ function useScrollProgress(ref: React.RefObject<HTMLElement | null>, sticky = fa
   }, [ref, sticky]);
 }
 
-/** Adds `is-in` to every `[data-anim]` inside the page while it is on screen, and removes it when it leaves (also for ones that mount later). */
+/**
+ * Scroll reveals play only while the guest scrolls down. Reading downwards, an element animates in when it comes
+ * on screen; once it has gone off the top it stays as it is. Scrolling back up shows everything instantly, and an
+ * element that leaves through the bottom is reset, so the next pass downwards plays its animation again.
+ */
 function useScrollAnimations(ref: React.RefObject<HTMLElement | null>, enabled: boolean) {
   useEffect(() => {
     const root = ref.current;
     if (!root || !enabled) return;
+    let lastY = window.scrollY;
+    let up = false;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y !== lastY) up = y < lastY;
+      lastY = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
-          // In when it is properly on screen, back to its starting state once fully off screen, so it plays again on the next pass.
-          if (e.intersectionRatio >= 0.18) e.target.classList.add('is-in');
-          else if (!e.isIntersecting) e.target.classList.remove('is-in');
+          const el = e.target as HTMLElement;
+          if (e.intersectionRatio >= 0.18) {
+            if (el.classList.contains('is-in')) continue;
+            if (up) {
+              // Arriving from above while scrolling up: no animation, just there.
+              el.classList.add('lp-instant', 'is-in');
+              requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('lp-instant')));
+            } else el.classList.add('is-in');
+          } else if (!e.isIntersecting && e.boundingClientRect.top > 0) {
+            // Below the screen again (scrolled back up past it): ready to play on the next pass down.
+            el.classList.remove('is-in');
+          }
         }
       },
       { threshold: [0, 0.18], rootMargin: '0px 0px -6% 0px' },
@@ -99,15 +130,17 @@ function useScrollAnimations(ref: React.RefObject<HTMLElement | null>, enabled: 
     const seen = new WeakSet<Element>();
     const scan = () =>
       root.querySelectorAll('[data-anim]').forEach((el) => {
-        if (!seen.has(el)) {
-          seen.add(el);
-          io.observe(el);
-        }
+        if (seen.has(el)) return;
+        seen.add(el);
+        // Anything already above the screen when it mounts (a late-loading list) is simply shown.
+        if (el.getBoundingClientRect().bottom < 0) el.classList.add('lp-instant', 'is-in');
+        io.observe(el);
       });
     scan();
     const mo = new MutationObserver(scan);
     mo.observe(root, { childList: true, subtree: true });
     return () => {
+      window.removeEventListener('scroll', onScroll);
       io.disconnect();
       mo.disconnect();
     };
@@ -422,23 +455,9 @@ const MapSection: React.FC = () => {
 
 /* ------------------------------------------------------------------ Gallery */
 
-/** Look of each slot in the scrapbook: photo shape, tilt, and how wide it runs (12-column grid). */
-const SLOTS = [
-  { span: 7, ratio: '4 / 3', tilt: -1.8, tape: true },
-  { span: 5, ratio: '4 / 5', tilt: 2.2, tape: false },
-  { span: 5, ratio: '4 / 3', tilt: 1.6, tape: false },
-  { span: 7, ratio: '1 / 1', tilt: -1.2, tape: true },
-  { span: 6, ratio: '4 / 5', tilt: -2.4, tape: false },
-  { span: 6, ratio: '4 / 3', tilt: 2, tape: true },
-  { span: 7, ratio: '5 / 4', tilt: 1.2, tape: false },
-  { span: 5, ratio: '3 / 4', tilt: -1.6, tape: true },
-];
-
-const Paperclip: React.FC = () => (
-  <svg className="lp-clip" viewBox="0 0 24 56" aria-hidden="true" fill="none" stroke="#b9a07a" strokeWidth="2.2" strokeLinecap="round">
-    <path d="M7 40V12a6 6 0 0 1 12 0v32a9 9 0 0 1-18 0V16" />
-  </svg>
-);
+/** Polaroids lie on top of each other at different angles; the pattern repeats for longer galleries. */
+const TILTS = [-7, 5, -3.5, 8, -5.5, 3.5, -8.5, 6];
+const LIFTS = [0, 22, -8, 30, 6, -14, 24, 0];
 
 const Gallery: React.FC = () => {
   const { invitation: inv } = useInvitation();
@@ -447,25 +466,9 @@ const Gallery: React.FC = () => {
   const [all, setAll] = useState(false);
   if (!items.length) return null;
   const shown = all ? items : items.slice(0, 8);
-  const d = dateParts(inv.weddingDate);
-  const step = (i: number) => ({ '--d': `${(i % 4) * 0.12}s` }) as React.CSSProperties;
   return (
     <section id="galeri" className="lp-gallery" aria-labelledby="galeri-title">
       <GalleryRibbon items={items} />
-      <img className="lp-scrap-rose lp-scrap-rose-l" src={cornerLeft} alt="" aria-hidden="true" loading="lazy" />
-      <img className="lp-scrap-rose lp-scrap-rose-r" src={cornerBr} alt="" aria-hidden="true" loading="lazy" />
-      <img className="lp-scrap-sprig lp-scrap-sprig-l" src={sprigB} alt="" aria-hidden="true" loading="lazy" />
-      <img className="lp-scrap-sprig lp-scrap-sprig-r" src={sprigD} alt="" aria-hidden="true" loading="lazy" />
-
-      <div className="lp-scrap-head" data-anim="rise">
-        <span className="lp-scrap-names">
-          {inv.groomShortName} &amp; {inv.brideShortName}
-        </span>
-        <span className="lp-scrap-rule" aria-hidden="true" />
-        <span className="lp-scrap-date">
-          {d.day} · {d.month}
-        </span>
-      </div>
       <img className="lp-garland" data-anim="pop" src={garland} alt="" aria-hidden="true" loading="lazy" />
       <h2 id="galeri-title" className="lp-h2" data-anim="track">
         Galeri
@@ -473,63 +476,29 @@ const Gallery: React.FC = () => {
       <p className="lp-sub" data-anim="rise" style={{ '--d': '0.25s' } as React.CSSProperties}>
         Kenangan indah di hari yang istimewa
       </p>
-
-      <ul className="lp-scrap">
-        {shown.map((p, i) => {
-          const slot = SLOTS[i % SLOTS.length];
-          return (
-            <li
-              key={p.id}
-              className="lp-scrap-item"
-              data-anim="drop"
-              style={{ ...step(i), gridColumn: `span ${slot.span}`, '--tilt': `${slot.tilt}deg`, zIndex: 1 + (i % 3) } as React.CSSProperties}
-            >
-              <button type="button" className="lp-torn" onClick={() => setOpen(i)} aria-label={`Buka foto: ${p.title}`}>
-                {slot.tape && <span className="lp-tape" aria-hidden="true" />}
-                <span className="lp-torn-photo" style={{ aspectRatio: slot.ratio }}>
-                  {p.mediaType === 'VIDEO' ? (
-                    <>
-                      <video src={`${p.url}#t=0.1`} poster={p.thumbnailUrl} muted playsInline preload="metadata" />
-                      <span className="lp-video-badge" aria-hidden="true">
-                        ▶ Video
-                      </span>
-                    </>
-                  ) : (
-                    <img src={p.url} alt="" loading="lazy" referrerPolicy="no-referrer" />
-                  )}
-                </span>
-                {p.title && <span className="lp-torn-cap">{p.title}</span>}
-              </button>
-            </li>
-          );
-        })}
-        <li className="lp-scrap-item lp-note" style={{ gridColumn: 'span 5', '--tilt': '2deg' } as React.CSSProperties} data-anim="drop" aria-hidden="true">
-          <Paperclip />
-          <p>
-            selamanya
-            <br />
-            &amp; seterusnya
-            <br />
-            <span>♡</span>
-          </p>
-        </li>
-        <li className="lp-scrap-item lp-note lp-note-2" style={{ gridColumn: 'span 5', '--tilt': '-2.4deg' } as React.CSSProperties} data-anim="drop" aria-hidden="true">
-          <p>
-            hari terbaik
-            <br />
-            dalam hidup kami
-            <br />
-            <span>♡</span>
-          </p>
-        </li>
-        <li className="lp-scrap-item lp-seal-item" style={{ gridColumn: 'span 3', '--tilt': '0deg' } as React.CSSProperties} data-anim="pop" aria-hidden="true">
-          <img src={seal} alt="" loading="lazy" />
-          <span>
-            {d.day}.{d.month}.{d.year.slice(-2)} ♡
-          </span>
-        </li>
+      <ul className="lp-polaroids">
+        {shown.map((p, i) => (
+          <li
+            key={p.id}
+            data-anim="drop"
+            style={{ '--d': `${(i % 4) * 0.12}s`, '--tilt': `${TILTS[i % TILTS.length]}deg`, '--lift': `${LIFTS[i % LIFTS.length]}px`, zIndex: 1 + ((i * 5) % 7) } as React.CSSProperties}
+          >
+            <button type="button" className="lp-polaroid" onClick={() => setOpen(i)} aria-label={`Buka foto: ${p.title}`}>
+              {p.mediaType === 'VIDEO' ? (
+                <>
+                  <video src={`${p.url}#t=0.1`} poster={p.thumbnailUrl} muted playsInline preload="metadata" />
+                  <span className="lp-video-badge" aria-hidden="true">
+                    ▶ Video
+                  </span>
+                </>
+              ) : (
+                <img src={p.url} alt="" loading="lazy" referrerPolicy="no-referrer" />
+              )}
+              <span className="lp-polaroid-cap">{p.title}</span>
+            </button>
+          </li>
+        ))}
       </ul>
-
       <div className="lp-center">
         {items.length > 8 && !all ? (
           <button type="button" className="lp-btn-pill" onClick={() => setAll(true)}>

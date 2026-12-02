@@ -1,8 +1,14 @@
 /**
- * The sound of opening a letter, made with the Web Audio API so there is no file to download (and it works offline):
- * the wax seal cracking, paper rustling, the flap sliding open. Times follow the opening clip (the seal gives way
- * after about a second, the flap is open by about two and a half).
+ * The sound of opening a letter. A short recording (`/media/envelope-open.mp3`: a paper crack, a rustle, a flap
+ * swish and a settle, mixed from Kenney's CC0 "RPG Audio" pack) plays about a second after the tap, when the seal gives
+ * way in the opening clip. It is fetched as a whole file ahead of time, so the service worker can keep it for offline.
+ * If the file cannot be loaded, a synthesized version of the same sound plays instead.
  */
+
+export const OPEN_SOUND_URL = '/media/envelope-open.mp3';
+/** Seconds after the tap at which the recording starts: the seal gives way in the clip. */
+const SOUND_DELAY = 1.0;
+
 
 const noiseCache = new WeakMap<BaseAudioContext, AudioBuffer>();
 
@@ -126,15 +132,46 @@ export function scheduleEnvelopeSound(ctx: BaseAudioContext, out: AudioNode, t0 
 }
 
 let shared: AudioContext | null = null;
+let decoded: AudioBuffer | null = null;
+let loading: Promise<void> | null = null;
+
+function context() {
+  const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  shared ??= new Ctor();
+  return shared;
+}
+
+/** Fetch and decode the recording now (before the tap), so it can start on time. */
+export function prepareEnvelopeSound() {
+  loading ??= (async () => {
+    try {
+      const ctx = context();
+      if (!ctx) return;
+      const res = await fetch(OPEN_SOUND_URL);
+      if (!res.ok) return;
+      decoded = await ctx.decodeAudioData(await res.arrayBuffer());
+    } catch {
+      // The synthesized sound covers for it.
+    }
+  })();
+  return loading;
+}
 
 /** Play it now. Must run inside the tap that opens the invitation, so the browser lets the audio start. */
 export function playEnvelopeSound() {
   try {
-    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return;
-    shared ??= new Ctor();
-    if (shared.state === 'suspended') void shared.resume();
-    scheduleEnvelopeSound(shared, shared.destination, shared.currentTime + 0.02);
+    const ctx = context();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') void ctx.resume();
+    if (decoded) {
+      const src = ctx.createBufferSource();
+      src.buffer = decoded;
+      src.connect(ctx.destination);
+      src.start(ctx.currentTime + SOUND_DELAY);
+    } else {
+      scheduleEnvelopeSound(ctx, ctx.destination, ctx.currentTime + 0.02);
+    }
   } catch {
     // No sound is better than a broken open.
   }
