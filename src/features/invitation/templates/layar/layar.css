@@ -1951,36 +1951,16 @@ input.lp-code {
   opacity: 0.32;
   pointer-events: none;
 }
-.lp-strip {
+.lp-ribbon-svg {
   position: absolute;
-  display: flex;
-  align-items: stretch;
-  justify-content: space-between;
-  /* The sprocket rows sit in the band above and below the photos. */
-  padding: var(--hole, 10px) calc(var(--hole, 10px) * 3);
-  background: rgba(47, 37, 30, 0.8);
-  box-shadow: 0 6px 14px rgba(59, 46, 37, 0.25);
-}
-.lp-strip::before,
-.lp-strip::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: calc(var(--hole, 10px) * 0.55);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='8'%3E%3Crect x='3' width='10' height='8' rx='2' fill='%23f1e6d6'/%3E%3C/svg%3E") 0 0 / 22px 100% repeat-x;
-}
-.lp-strip::before {
-  top: calc(var(--hole, 10px) * 0.22);
-}
-.lp-strip::after {
-  bottom: calc(var(--hole, 10px) * 0.22);
-}
-.lp-strip img {
-  flex: none;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  object-fit: cover;
+}
+.lp-film-frame {
+  position: absolute;
   display: block;
+  object-fit: cover;
   filter: sepia(0.2) saturate(0.9);
 }
 .lp-polaroids {
