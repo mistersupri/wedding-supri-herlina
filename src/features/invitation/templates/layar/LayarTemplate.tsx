@@ -21,10 +21,12 @@ import swagBottom from './assets/swag-bottom.webp';
 import cornerLeft from './assets/corner-left.webp';
 import cornerBr from './assets/corner-br.webp';
 import sprigB from './assets/sprig-b.webp';
+import sprigD from './assets/sprig-d.webp';
 import rings from './assets/rings.webp';
 import garland from './assets/garland.webp';
 import divider from './assets/divider.webp';
-import filmRibbon from './assets/film-ribbon.webp';
+import seal from './assets/seal.webp';
+import { GalleryRibbon } from './GalleryRibbon.js';
 import './layar.css';
 
 const FONTS =
@@ -416,7 +418,23 @@ const MapSection: React.FC = () => {
 
 /* ------------------------------------------------------------------ Gallery */
 
-const TILTS = [-3, 2.5, -1.5, 3.5, -2.5, 2, -3.5, 1.5];
+/** Look of each slot in the scrapbook: photo shape, tilt, and how wide it runs (12-column grid). */
+const SLOTS = [
+  { span: 7, ratio: '4 / 3', tilt: -1.8, tape: true },
+  { span: 5, ratio: '4 / 5', tilt: 2.2, tape: false },
+  { span: 5, ratio: '4 / 3', tilt: 1.6, tape: false },
+  { span: 7, ratio: '1 / 1', tilt: -1.2, tape: true },
+  { span: 6, ratio: '4 / 5', tilt: -2.4, tape: false },
+  { span: 6, ratio: '4 / 3', tilt: 2, tape: true },
+  { span: 7, ratio: '5 / 4', tilt: 1.2, tape: false },
+  { span: 5, ratio: '3 / 4', tilt: -1.6, tape: true },
+];
+
+const Paperclip: React.FC = () => (
+  <svg className="lp-clip" viewBox="0 0 24 56" aria-hidden="true" fill="none" stroke="#b9a07a" strokeWidth="2.2" strokeLinecap="round">
+    <path d="M7 40V12a6 6 0 0 1 12 0v32a9 9 0 0 1-18 0V16" />
+  </svg>
+);
 
 const Gallery: React.FC = () => {
   const { invitation: inv } = useInvitation();
@@ -425,32 +443,89 @@ const Gallery: React.FC = () => {
   const [all, setAll] = useState(false);
   if (!items.length) return null;
   const shown = all ? items : items.slice(0, 8);
+  const d = dateParts(inv.weddingDate);
+  const step = (i: number) => ({ '--d': `${(i % 4) * 0.12}s` }) as React.CSSProperties;
   return (
     <section id="galeri" className="lp-gallery" aria-labelledby="galeri-title">
+      <GalleryRibbon items={items} />
+      <img className="lp-scrap-rose lp-scrap-rose-l" src={cornerLeft} alt="" aria-hidden="true" loading="lazy" />
+      <img className="lp-scrap-rose lp-scrap-rose-r" src={cornerBr} alt="" aria-hidden="true" loading="lazy" />
+      <img className="lp-scrap-sprig lp-scrap-sprig-l" src={sprigB} alt="" aria-hidden="true" loading="lazy" />
+      <img className="lp-scrap-sprig lp-scrap-sprig-r" src={sprigD} alt="" aria-hidden="true" loading="lazy" />
+
+      <div className="lp-scrap-head" data-anim="rise">
+        <span className="lp-scrap-names">
+          {inv.groomShortName} &amp; {inv.brideShortName}
+        </span>
+        <span className="lp-scrap-rule" aria-hidden="true" />
+        <span className="lp-scrap-date">
+          {d.day} · {d.month}
+        </span>
+      </div>
       <img className="lp-garland" data-anim="pop" src={garland} alt="" aria-hidden="true" loading="lazy" />
       <h2 id="galeri-title" className="lp-h2" data-anim="track">
         Galeri
       </h2>
-      <p className="lp-sub" data-anim="rise" style={{ '--d': '0.25s' } as React.CSSProperties}>Kenangan indah di hari yang istimewa</p>
-      <ul className="lp-polaroids">
-        {shown.map((p, i) => (
-          <li key={p.id} data-anim="drop" style={{ '--d': `${(i % 4) * 0.12}s` } as React.CSSProperties}>
-            <button type="button" className="lp-polaroid" style={{ transform: `rotate(${TILTS[i % TILTS.length]}deg)` }} onClick={() => setOpen(i)} aria-label={`Buka foto: ${p.title}`}>
-              {p.mediaType === 'VIDEO' ? (
-                <>
-                  <video src={`${p.url}#t=0.1`} poster={p.thumbnailUrl} muted playsInline preload="metadata" />
-                  <span className="lp-video-badge" aria-hidden="true">
-                    ▶ Video
-                  </span>
-                </>
-              ) : (
-                <img src={p.url} alt="" loading="lazy" referrerPolicy="no-referrer" />
-              )}
-              <span className="lp-polaroid-cap">{p.title}</span>
-            </button>
-          </li>
-        ))}
+      <p className="lp-sub" data-anim="rise" style={{ '--d': '0.25s' } as React.CSSProperties}>
+        Kenangan indah di hari yang istimewa
+      </p>
+
+      <ul className="lp-scrap">
+        {shown.map((p, i) => {
+          const slot = SLOTS[i % SLOTS.length];
+          return (
+            <li
+              key={p.id}
+              className="lp-scrap-item"
+              data-anim="drop"
+              style={{ ...step(i), gridColumn: `span ${slot.span}`, '--tilt': `${slot.tilt}deg`, zIndex: 1 + (i % 3) } as React.CSSProperties}
+            >
+              <button type="button" className="lp-torn" onClick={() => setOpen(i)} aria-label={`Buka foto: ${p.title}`}>
+                {slot.tape && <span className="lp-tape" aria-hidden="true" />}
+                <span className="lp-torn-photo" style={{ aspectRatio: slot.ratio }}>
+                  {p.mediaType === 'VIDEO' ? (
+                    <>
+                      <video src={`${p.url}#t=0.1`} poster={p.thumbnailUrl} muted playsInline preload="metadata" />
+                      <span className="lp-video-badge" aria-hidden="true">
+                        ▶ Video
+                      </span>
+                    </>
+                  ) : (
+                    <img src={p.url} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                  )}
+                </span>
+                {p.title && <span className="lp-torn-cap">{p.title}</span>}
+              </button>
+            </li>
+          );
+        })}
+        <li className="lp-scrap-item lp-note" style={{ gridColumn: 'span 5', '--tilt': '2deg' } as React.CSSProperties} data-anim="drop" aria-hidden="true">
+          <Paperclip />
+          <p>
+            selamanya
+            <br />
+            &amp; seterusnya
+            <br />
+            <span>♡</span>
+          </p>
+        </li>
+        <li className="lp-scrap-item lp-note lp-note-2" style={{ gridColumn: 'span 5', '--tilt': '-2.4deg' } as React.CSSProperties} data-anim="drop" aria-hidden="true">
+          <p>
+            hari terbaik
+            <br />
+            dalam hidup kami
+            <br />
+            <span>♡</span>
+          </p>
+        </li>
+        <li className="lp-scrap-item lp-seal-item" style={{ gridColumn: 'span 3', '--tilt': '0deg' } as React.CSSProperties} data-anim="pop" aria-hidden="true">
+          <img src={seal} alt="" loading="lazy" />
+          <span>
+            {d.day}.{d.month}.{d.year.slice(-2)} ♡
+          </span>
+        </li>
       </ul>
+
       <div className="lp-center">
         {items.length > 8 && !all ? (
           <button type="button" className="lp-btn-pill" onClick={() => setAll(true)}>
@@ -663,7 +738,7 @@ const LayarTemplate: React.FC = () => {
   useTemplateFonts(FONTS);
   useScrollAnimations(rootRef, isOpen);
   return (
-    <div className="lp" ref={rootRef} style={{ '--ribbon': `url(${filmRibbon})` } as React.CSSProperties}>
+    <div className="lp" ref={rootRef}>
       <LayarCover onOpened={() => setShower(true)} />
       {isOpen && (
         <>
@@ -677,10 +752,8 @@ const LayarTemplate: React.FC = () => {
             <Couple />
             <Countdown />
             <Events />
-            <div className="lp-ribbon">
-              <MapSection />
-              <Gallery />
-            </div>
+            <MapSection />
+            <Gallery />
             <Rsvp />
             <Wishes />
           </main>

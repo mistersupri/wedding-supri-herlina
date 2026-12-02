@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { dateParts } from '../../../../lib/format.js';
 import { useInvitation } from '../../InvitationContext.js';
+import { playEnvelopeSound } from './openSound.js';
 import poster from './assets/cover-poster.webp';
 import cornerTl from './assets/corner-tl.webp';
 import cornerBr from './assets/corner-br.webp';
@@ -62,6 +63,7 @@ export const LayarCover: React.FC<{ onOpened?: () => void }> = ({ onOpened }) =>
   const start = () => {
     if (phase !== 'closed') return;
     open();
+    playEnvelopeSound();
     const v = videoRef.current;
     if (!v || !src) {
       finish();
