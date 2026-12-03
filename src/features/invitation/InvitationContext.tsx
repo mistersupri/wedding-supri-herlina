@@ -8,6 +8,7 @@ import { queryKeys } from '../../lib/queryKeys.js';
 import { useAuth } from '../../context/AuthContext.js';
 import { GuestPassModal } from '../../components/wedding/GuestPassModal.js';
 import { useGuestAccess } from './hooks/useGuestAccess.js';
+import { fadeVolume } from '../../lib/fadeVolume.js';
 import type { AttendanceStatus, GuestAccessVerification, InvitationData, PublicGuest } from '@shared/types';
 
 export type RsvpSummary = { attendance: AttendanceStatus; pax: number };
@@ -27,7 +28,14 @@ interface InvitationContextValue {
   /** The guest camera page, when the couple's rule lets this visitor in. */
   photoMomentsHref?: string;
   isAdmin: boolean;
-  music: { available: boolean; playing: boolean; title: string; toggle: () => void };
+  music: {
+    available: boolean;
+    playing: boolean;
+    title: string;
+    toggle: () => void;
+    /** Move the music's volume (0 to 1) over `ms`, e.g. to give way to a video's own sound. */
+    fadeTo: (level: number, ms?: number) => void;
+  };
 }
 
 /** The camera link, shown only to guests the couple's rule lets in (invited guests, checked in when required, or anyone). */
@@ -127,6 +135,10 @@ export const InvitationProvider: React.FC<{ invitation: InvitationData; children
     else audio.pause();
   }, []);
 
+  const fadeTo = useCallback((level: number, ms = 800) => {
+    if (audioRef.current) fadeVolume(audioRef.current, level, ms);
+  }, []);
+
   const value = useMemo<InvitationContextValue>(
     () => ({
       invitation,
@@ -140,9 +152,9 @@ export const InvitationProvider: React.FC<{ invitation: InvitationData; children
       showPass: (rsvp = null) => setPass({ open: true, rsvp }),
       photoMomentsHref: cameraHref(invitation, guest),
       isAdmin: isAuthenticated,
-      music: { available: Boolean(invitation.musicUrl), playing, title: invitation.musicTitle, toggle },
+      music: { available: Boolean(invitation.musicUrl), playing, title: invitation.musicTitle, toggle, fadeTo },
     }),
-    [invitation, names, guest, access.isChecking, access.displayName, access.unlock, isOpen, open, isAuthenticated, playing, toggle],
+    [invitation, names, guest, access.isChecking, access.displayName, access.unlock, isOpen, open, isAuthenticated, playing, toggle, fadeTo],
   );
 
   return (

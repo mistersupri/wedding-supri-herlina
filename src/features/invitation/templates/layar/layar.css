@@ -1,5 +1,7 @@
 /* "Layar Perak": warm paper, gold hairlines, Cormorant type. Everything is scoped under .lp. */
 .lp {
+  /* A stacking context of its own, so the film behind the gallery (z-index -1) stays above the paper but under all content. */
+  isolation: isolate;
   --bg: #eae0cc;
   --bg-2: #f4ebdf;
   --bg-3: #e4d3bc;
@@ -762,8 +764,6 @@
 .lp-gallery {
   position: relative;
   padding: 24px 24px 110px;
-  overflow: hidden;
-  isolation: isolate;
 }
 .lp-garland {
   width: min(324px, 70%);
@@ -1691,6 +1691,8 @@ input.lp-code {
 .lp [data-anim].is-in {
   opacity: 1;
   transform: none;
+}
+.lp [data-anim='draw-x'].is-in {
   clip-path: inset(0);
 }
 .lp [data-anim='track'].is-in {
@@ -1956,6 +1958,7 @@ input.lp-code {
   inset: 0;
   width: 100%;
   height: 100%;
+  overflow: visible;
 }
 .lp-film-frame {
   position: absolute;

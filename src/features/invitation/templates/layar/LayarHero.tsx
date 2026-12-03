@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { dateParts } from '../../../../lib/format.js';
 import { useInvitation } from '../../InvitationContext.js';
 import { usePhotoPool } from '../shared/kit.js';
+import { fadeVolume } from '../../../../lib/fadeVolume.js';
 
 interface Slide {
   key: string;
@@ -12,6 +13,8 @@ interface Slide {
 }
 
 const HOLD_MS = 7000;
+/** How long the sound takes to pass between the video and the music. */
+const FADE_MS = 900;
 const MAX_SLIDES = 3;
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -35,11 +38,13 @@ function useSlides(): Slide[] {
 
 /** Full-screen opening scene: the couple's video or photos, names at the foot, the guest's greeting and controls. */
 export const LayarHero: React.FC = () => {
-  const { invitation: inv, isOpen, displayName, isCheckingGuest } = useInvitation();
+  const { invitation: inv, isOpen, displayName, isCheckingGuest, music } = useInvitation();
   const slides = useSlides();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [inView, setInView] = useState(true);
+  // The guest silenced the video's own sound (the music then plays as usual).
+  const [videoMuted, setVideoMuted] = useState(false);
   const root = useRef<HTMLElement>(null);
   const videos = useRef<Record<string, HTMLVideoElement | null>>({});
   const count = slides.length;
@@ -49,12 +54,41 @@ export const LayarHero: React.FC = () => {
   const go = useCallback((n: number) => setIndex((i) => (count ? (i + n + count) % count : 0)), [count]);
 
   useEffect(() => {
+    const later: number[] = [];
     for (const [key, v] of Object.entries(videos.current)) {
       if (!v) continue;
       if (key === current?.key && isOpen && inView && !paused) v.play().catch(() => undefined);
+      // Scrolled away: keep playing while its sound fades out, then stop.
+      else if (key === current?.key && !inView && !paused) later.push(window.setTimeout(() => v.pause(), FADE_MS + 60));
       else v.pause();
     }
+    return () => later.forEach(clearTimeout);
   }, [current, isOpen, inView, paused]);
+
+  // Sound: while the cover is on screen, the video's own sound plays and the music gives way to it. Scrolled past, the video fades out
+  // and the music fades in; back on the cover, the other way round. A guest who paused the music hears neither.
+  const wantsSound = music.available ? music.playing : true;
+  const videoSound = isOpen && inView && !paused && !videoMuted && wantsSound && current?.kind === 'video';
+  const { fadeTo } = music;
+  useEffect(() => {
+    for (const [key, v] of Object.entries(videos.current)) {
+      if (!v) continue;
+      if (key === current?.key && videoSound) {
+        if (v.muted) {
+          v.volume = 0;
+          v.muted = false;
+        }
+        fadeVolume(v, 1, FADE_MS);
+      } else if (!v.muted) {
+        fadeVolume(v, 0, FADE_MS, () => {
+          v.muted = true;
+        });
+      }
+    }
+    fadeTo(videoSound ? 0 : 1, FADE_MS);
+  }, [current, videoSound, fadeTo]);
+  // Leaving the page (another template, unmount) gives the music its volume back.
+  useEffect(() => () => fadeTo(1, 0), [fadeTo]);
 
   useEffect(() => {
     if (!current || current.kind !== 'image' || count < 2 || paused || !inView) return;
@@ -80,10 +114,14 @@ export const LayarHero: React.FC = () => {
               <video
                 ref={(v) => {
                   videos.current[s.key] = v;
+                  // Silent until the sound logic above lets it speak (also lets it autoplay).
+                  if (v && !v.dataset.ready) {
+                    v.dataset.ready = '1';
+                    v.muted = true;
+                  }
                 }}
                 src={s.src}
                 poster={s.poster}
-                muted
                 playsInline
                 loop={count === 1}
                 preload={i === 0 ? 'auto' : 'metadata'}
@@ -118,6 +156,17 @@ export const LayarHero: React.FC = () => {
             {hasVideo && (
               <button type="button" className="lp-round" onClick={() => setPaused((p) => !p)} aria-pressed={paused} aria-label={paused ? 'Putar video' : 'Jeda video'}>
                 {paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+              </button>
+            )}
+            {current?.kind === 'video' && (
+              <button
+                type="button"
+                className="lp-round"
+                onClick={() => setVideoMuted((m) => !m)}
+                aria-pressed={videoMuted}
+                aria-label={videoMuted ? 'Nyalakan suara video' : 'Matikan suara video'}
+              >
+                {videoMuted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
               </button>
             )}
             {count > 1 && (
