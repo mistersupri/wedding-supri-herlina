@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCw, ZoomIn } from 'lucide-react';
+import { encode, renamed } from '../../lib/image.js';
 import { Button } from '../ui/Button.js';
 import { Modal } from '../ui/Modal.js';
 
@@ -183,12 +184,10 @@ export const ImageCropper: React.FC<ImageCropperProps> = ({ file, ratio, maxDime
       ctx.imageSmoothingQuality = 'high';
       const p = placement(turned.width, turned.height, outW, outH, zoom, pan);
       ctx.drawImage(turned, p.x, p.y, p.dw, p.dh);
-      // Transparent PNGs (frames) stay PNG; everything else is a JPEG.
-      const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-      const blob = await new Promise<Blob | null>((resolve) => out.toBlob(resolve, type, 0.9));
-      if (!blob) throw new Error('Gambar gagal diproses.');
-      const base = file.name.replace(/\.[^.]+$/, '');
-      onConfirm(new File([blob], `${base}.${type === 'image/png' ? 'png' : 'jpg'}`, { type }));
+      // Transparent PNGs (frames) stay PNG; everything else is saved as WebP, or JPEG where the browser cannot write WebP.
+      const saved = await encode(out, file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.88);
+      if (!saved) throw new Error('Gambar gagal diproses.');
+      onConfirm(new File([saved.blob], renamed(file.name, saved.type), { type: saved.type }));
     } catch (err) {
       setLoadError((err as Error).message);
       setSaving(false);

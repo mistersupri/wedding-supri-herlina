@@ -115,7 +115,7 @@ Semua di bawah `/api`. Tanda: 🔒 butuh token admin, ⏱ dibatasi laju.
 
 ## 5. Arsitektur Offline
 - **Service worker** (`src/offline/sw.js`) dibangun bersama aplikasi oleh `scripts/offlinePlugin.ts`: daftar berkas hasil build dan versinya (hash) disisipkan ke `/sw.js`. Halaman CMS tidak ikut di-precache.
-- **Strategi:** halaman dan pembacaan API publik *network-first* (cadangan setelah 3,5 detik, saat jaringan gagal, atau saat 5xx); berkas ber-hash dari precache; foto unggahan *cache-first* (maks. 300); font *stale-while-revalidate*. Video, audio, semua penulisan, CMS, dan auth tidak pernah disimpan.
+- **Strategi:** halaman dan pembacaan API publik *network-first* (cadangan setelah 3,5 detik, saat jaringan gagal, atau saat 5xx); berkas ber-hash dari precache; foto unggahan *cache-first* (maks. 300); font *stale-while-revalidate*. Video dan musik unggahan disimpan utuh di cache tersendiri (diisi di latar belakang, dilayani dengan Range dari cache). Semua penulisan, CMS, dan auth tidak pernah disimpan.
 - **Kunjungan pertama:** saat service worker terpasang ia langsung mengambil data undangan dan aturan kamera (halaman pertama belum dikendalikannya); foto undangan diambil di latar belakang oleh halaman.
 - **Sisi tamu:** kode tamu dan detail alamat/rekening disimpan di perangkat, sehingga tamu tetap terbuka. Kegagalan jaringan menjadi `ApiError.offline` dengan pesan yang jelas.
 - **Antrean:** foto (`wedding-moments`, IndexedDB) dan ucapan/RSVP termasuk rekaman suara (`wedding-wishes`) terkirim sendiri saat sinyal kembali.

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { coupleNames } from '../../lib/format.js';
 import { publicApi } from '../../lib/api.js';
-import { warmImages } from '../../offline/register.js';
+import { warmImages, warmMedia } from '../../offline/register.js';
 import { startWishQueue } from '../../offline/wishQueue.instance.js';
 import { queryKeys } from '../../lib/queryKeys.js';
 import { useAuth } from '../../context/AuthContext.js';
@@ -118,6 +118,14 @@ export const InvitationProvider: React.FC<{ invitation: InvitationData; children
       ...invitation.loveStories.map((s) => s.photoUrl),
       ...invitation.gallery.map((g) => (g.mediaType === 'VIDEO' ? g.thumbnailUrl : g.url)),
       ...invitation.giftInfo.map((g) => g.qrisImageUrl),
+      ...(invitation.heroSlides ?? []).flatMap((h) => [h.poster, h.type === 'IMAGE' ? h.url : undefined]),
+    ]);
+    // Cover video first, then the music, then the other videos.
+    warmMedia([
+      invitation.heroMediaType === 'VIDEO' ? invitation.heroVideoUrl : undefined,
+      ...(invitation.heroSlides ?? []).filter((h) => h.type === 'VIDEO').map((h) => h.url),
+      invitation.musicUrl,
+      ...invitation.gallery.filter((g) => g.mediaType === 'VIDEO').map((g) => g.url),
     ]);
   }, [invitation]);
 

@@ -55,3 +55,15 @@ export function warmImages(urls: Array<string | null | undefined>) {
   if ('requestIdleCallback' in window) window.requestIdleCallback(() => void send());
   else setTimeout(send, 2000);
 }
+
+/** The same for videos and music: whole files, fetched one after another, cover video first. Skipped on data saver and very slow links. */
+export function warmMedia(urls: Array<string | null | undefined>) {
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
+  if (!('serviceWorker' in navigator) || nav.connection?.saveData || /^(slow-)?2g$/.test(nav.connection?.effectiveType ?? '')) return;
+  const list = urls.filter((u): u is string => typeof u === 'string' && u.startsWith('/uploads/'));
+  if (!list.length) return;
+  // Later than the photos, so the first screens are not slowed down by a large download.
+  const send = () => navigator.serviceWorker.ready.then((r) => r.active?.postMessage({ type: 'CACHE_MEDIA', urls: list })).catch(() => undefined);
+  if ('requestIdleCallback' in window) window.requestIdleCallback(() => setTimeout(() => void send(), 4000));
+  else setTimeout(send, 6000);
+}

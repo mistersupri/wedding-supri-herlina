@@ -21,7 +21,7 @@ Status: **Selesai** = ada di kode dan teruji; **Sebagian** = ada dengan batasan 
 | Konfirmasi hadir mandiri + verifikasi lokasi | Selesai | Mati bawaan; verifikasi aktif bawaan; butuh HTTPS dan izin lokasi |
 | Kamera Photo Moments dan layar besar | Selesai | 20 look film |
 | Wajib check-in untuk kamera | Selesai | Mati bawaan |
-| Mode offline dan dapat dipasang | Selesai | Kunjungan pertama butuh internet; video, musik, peta tidak tersimpan |
+| Mode offline dan dapat dipasang | Selesai | Kunjungan pertama butuh internet; video, musik, dan foto unggahan tersimpan; peta dan media luar tidak |
 | RSVP dan foto saat offline | Selesai | Terkirim saat halaman dibuka dan ada sinyal |
 
 ### CMS dan operasional

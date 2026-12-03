@@ -165,7 +165,15 @@ export const MediaField: React.FC<MediaFieldProps> = ({
                 />
               </div>
               <div className="mt-2 flex items-center justify-between text-xs text-ink-soft">
-                <span>{progress.stage === 'prepare' ? 'Menyiapkan file...' : `Mengunggah ${Math.round(progress.fraction * 100)}%`}</span>
+                <span>
+                  {progress.stage === 'prepare'
+                    ? 'Menyiapkan file...'
+                    : progress.fraction >= 1
+                      ? rules.kinds.every((k) => k === 'image')
+                        ? 'Menyimpan...'
+                        : 'Mengoptimalkan di server (video dan musik diperkecil)...'
+                      : `Mengunggah ${Math.round(progress.fraction * 100)}%`}
+                </span>
                 <button type="button" onClick={() => abort.current?.abort()} className="inline-flex min-h-8 items-center gap-1 rounded-xs px-2 font-semibold text-ink hover:bg-paper-2">
                   <X className="h-3.5 w-3.5" aria-hidden="true" /> Batal
                 </button>

@@ -8,6 +8,7 @@ import { config } from '../config.js';
 import { requireAdmin } from './middleware/requireAdmin.js';
 import { limits } from './middleware/rateLimit.js';
 import { detectFile, type DetectedType } from './fileType.js';
+import { optimizeMedia } from './optimizeMedia.js';
 import { badRequest, route } from './http.js';
 import type { UploadCategory } from '../../shared/types.js';
 
@@ -71,6 +72,17 @@ async function finalize(req: Request, res: Response, files: Express.Multer.File[
       file.path = target;
       file.filename = name;
       file.mimetype = type.mime;
+      // The couple's own media is shrunk once, here, so every guest (and the offline copy) gets the small version.
+      // Guests' camera photos and voice notes are already prepared on their phones.
+      if (!guestRule) {
+        const better = await optimizeMedia(target, type.kind, type.ext);
+        if (better) {
+          file.path = better.path;
+          file.filename = path.basename(better.path);
+          file.mimetype = better.mime;
+          file.size = better.size;
+        }
+      }
     }
   } catch (err) {
     await discard(files);

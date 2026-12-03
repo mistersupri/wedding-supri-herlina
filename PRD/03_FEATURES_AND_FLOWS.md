@@ -59,7 +59,7 @@ Modal berisi nama, kategori, kursi, meja, **QR dan kode 4 karakter**, status had
 - **Layar besar**, `/photo-moments/layar`: slideshow foto terbaru dengan QR untuk proyektor.
 
 ### 1.9. Offline dan dapat dipasang
-Setelah dibuka sekali dengan internet, undangan, kartu tamu, dan kamera tetap terbuka tanpa sinyal atau saat server mati. Peramban menawarkan *Tambahkan ke layar utama*. Pita di atas halaman memberi tahu saat offline atau saat versi baru tersedia. Batasan: video hero, musik, peta tersemat, dan foto dari alamat luar tidak tersimpan.
+Setelah dibuka sekali dengan internet, undangan, kartu tamu, dan kamera tetap terbuka tanpa sinyal atau saat server mati. Peramban menawarkan *Tambahkan ke layar utama*. Pita di atas halaman memberi tahu saat offline atau saat versi baru tersedia. Video sampul, video galeri, dan musik unggahan ikut tersimpan dan bisa diputar offline. Batasan: peta tersemat serta media dari alamat luar tidak tersimpan.
 
 ## 2. CMS Admin (`/cms`)
 

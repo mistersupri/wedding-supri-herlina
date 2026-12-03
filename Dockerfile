@@ -40,6 +40,12 @@ RUN --mount=type=cache,target=/usr/local/share/.cache/yarn,sharing=locked \
 # runtime
 # ---------------------------------------------------------------------------
 FROM base AS runtime
+# ffmpeg shrinks the couple's uploaded videos, music and large photos (see server/http/optimizeMedia.ts).
+# Without it uploads still work, they are just stored as they are. Build with --build-arg INSTALL_FFMPEG=false to leave it out (about 150 MB smaller).
+ARG INSTALL_FFMPEG=true
+RUN if [ "$INSTALL_FFMPEG" = "true" ]; then \
+      apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*; \
+    fi
 ENV NODE_ENV=production \
     PORT=3000 \
     UPLOAD_DIR=/app/uploads

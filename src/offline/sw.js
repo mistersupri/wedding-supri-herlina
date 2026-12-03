@@ -4,7 +4,9 @@
  * - Precache: the app shell and every script, style and icon a guest page needs. Filled in at build time.
  * - Pages: network first (so a deploy shows up at once), cached shell when the network is slow, down or erroring.
  * - Public API reads (invitation, guest book, camera rules): network first, last good answer as the fallback.
- * - Uploaded images (/uploads): cache first, so photos seen once stay available. Video and audio are never cached.
+ * - Uploaded images (/uploads): cache first, so photos seen once stay available.
+ * - Uploaded video and music (/uploads): kept whole in their own cache (filled ahead of time, see warmMedia), and played from there
+ *   with Range support, so a cover video or the music plays with no signal exactly as it does online.
  * - Web fonts: stale while revalidate.
  * Everything else (CMS and auth calls, every write, downloads) goes straight to the network, untouched.
  *
@@ -17,11 +19,16 @@ const PRECACHE = `precache-${VERSION}`;
 const API_CACHE = 'api-v1';
 const IMAGE_CACHE = 'images-v1';
 const FONT_CACHE = 'fonts-v1';
-const KEEP = [PRECACHE, API_CACHE, IMAGE_CACHE, FONT_CACHE];
+const MEDIA_CACHE = 'media-v1';
+const KEEP = [PRECACHE, API_CACHE, IMAGE_CACHE, FONT_CACHE, MEDIA_CACHE];
 
 /** Slow connection: after this long, a cached answer is shown while the network request carries on. */
 const NETWORK_TIMEOUT_MS = 3500;
 const MAX_IMAGES = 300;
+const MAX_MEDIA_FILES = 40;
+/** One file above this, or all warmed files together above the total, are left to stream online as usual. */
+const MAX_MEDIA_FILE_BYTES = 80 * 1024 * 1024;
+const MAX_MEDIA_TOTAL_BYTES = 200 * 1024 * 1024;
 const MAX_API_ENTRIES = 60;
 
 const API_READS = [
@@ -33,6 +40,7 @@ const API_READS = [
 /** Fetched once when the worker installs. The very first page load is not yet under the worker, so it never cached these itself. */
 const WARM_API = ['/api/invitation', '/api/public/guestbook', '/api/public/photo-moments/config', '/api/public/photo-moments/frame-config'];
 const IMAGE_FILE = /\.(?:jpe?g|png|webp|gif|avif|heic)$/i;
+const MEDIA_FILE = /\.(?:mp4|m4v|mov|webm|mp3|m4a|aac|ogg|oga|wav)$/i;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -75,6 +83,7 @@ self.addEventListener('message', (event) => {
   // A new version waits until the guest agrees to reload, so an open page never loses the files it still needs.
   if (data.type === 'SKIP_WAITING') self.skipWaiting();
   if (data.type === 'CACHE_IMAGES' && Array.isArray(data.urls)) event.waitUntil(warmImages(data.urls));
+  if (data.type === 'CACHE_MEDIA' && Array.isArray(data.urls)) event.waitUntil(warmMedia(data.urls));
 });
 
 self.addEventListener('fetch', (event) => {
@@ -100,6 +109,7 @@ self.addEventListener('fetch', (event) => {
   }
   if (path.startsWith('/uploads/')) {
     if (IMAGE_FILE.test(path) && !request.headers.has('range')) event.respondWith(cacheFirst(request, IMAGE_CACHE, MAX_IMAGES));
+    else if (MEDIA_FILE.test(path)) event.respondWith(mediaResponse(request));
     return;
   }
   if (path === '/sw.js') return;
@@ -252,4 +262,88 @@ async function warmImages(urls) {
   };
   await Promise.all([worker(), worker(), worker()]);
   await trim(cache, MAX_IMAGES);
+}
+
+// --- Video and music -----------------------------------------------------------------------------
+
+/**
+ * A `<video>` or `<audio>` asks for pieces of a file (Range) and expects 206 answers. The cache holds the whole file, so the
+ * piece is cut out of it here. Without the file in the cache the request just goes to the network, as it would without a worker.
+ */
+async function mediaResponse(request) {
+  const cache = await caches.open(MEDIA_CACHE);
+  const key = new URL(request.url).href;
+  const hit = await cache.match(key);
+  const range = request.headers.get('range');
+  if (hit) return range ? sliceRange(hit, range) : hit;
+  const res = await fetch(request);
+  // A complete answer (a plain download of the whole file) is worth keeping; the pieces of a stream are not.
+  if (!range && res.status === 200 && Number(res.headers.get('content-length') || 0) <= MAX_MEDIA_FILE_BYTES) {
+    await cache.put(key, res.clone());
+    await trim(cache, MAX_MEDIA_FILES);
+  }
+  return res;
+}
+
+async function sliceRange(full, header) {
+  const blob = await full.blob();
+  const size = blob.size;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  const type = full.headers.get('content-type') || 'application/octet-stream';
+  if (!m || (m[1] === '' && m[2] === '')) return new Response(blob, { status: 200, headers: { 'Content-Type': type, 'Content-Length': String(size), 'Accept-Ranges': 'bytes' } });
+  let start = m[1] === '' ? Math.max(0, size - Number(m[2])) : Number(m[1]);
+  let end = m[1] === '' || m[2] === '' ? size - 1 : Math.min(Number(m[2]), size - 1);
+  if (start >= size || start > end) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  return new Response(blob.slice(start, end + 1, type), {
+    status: 206,
+    headers: {
+      'Content-Type': type,
+      'Content-Length': String(end - start + 1),
+      'Content-Range': `bytes ${start}-${end}/${size}`,
+      'Accept-Ranges': 'bytes',
+    },
+  });
+}
+
+/**
+ * Downloads the invitation's videos and music in full, one after another, in the order they are listed (the cover video first),
+ * so they play offline. Files over the size limits are skipped, and so is everything when the device is short of storage.
+ */
+async function warmMedia(urls) {
+  const cache = await caches.open(MEDIA_CACHE);
+  const wanted = [...new Set(urls)]
+    .map((u) => new URL(u, self.location.origin))
+    .filter((u) => u.origin === self.location.origin && u.pathname.startsWith('/uploads/') && MEDIA_FILE.test(u.pathname))
+    .slice(0, MAX_MEDIA_FILES);
+  let total = 0;
+  for (const url of wanted) {
+    try {
+      const have = await cache.match(url.href);
+      if (have) {
+        total += (await have.clone().blob()).size;
+        continue;
+      }
+      const res = await fetch(url.href);
+      const size = Number(res.headers.get('content-length') || 0);
+      if (!res.ok || res.status !== 200 || size > MAX_MEDIA_FILE_BYTES || total + size > MAX_MEDIA_TOTAL_BYTES || !(await roomFor(size))) {
+        res.body?.cancel().catch(() => undefined);
+        continue;
+      }
+      await cache.put(url.href, res);
+      total += size;
+    } catch {
+      // Offline or flaky: the file streams from the network when it is played.
+    }
+  }
+  await trim(cache, MAX_MEDIA_FILES);
+}
+
+/** Is there at least twice `bytes` of storage left? (Unknown counts as yes.) */
+async function roomFor(bytes) {
+  try {
+    const { quota, usage } = await self.navigator.storage.estimate();
+    return !quota || quota - (usage || 0) > bytes * 2;
+  } catch {
+    return true;
+  }
 }

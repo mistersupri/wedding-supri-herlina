@@ -1,4 +1,17 @@
 /* "Layar Perak": warm paper, gold hairlines, Cormorant type. Everything is scoped under .lp. */
+/* Fonts are bundled (latin subset), not fetched from Google, so the page looks the same offline. */
+@import '@fontsource/cormorant-garamond/latin-400.css';
+@import '@fontsource/cormorant-garamond/latin-500.css';
+@import '@fontsource/cormorant-garamond/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-400-italic.css';
+@import '@fontsource/cormorant-garamond/latin-500-italic.css';
+@import '@fontsource/eb-garamond/latin-400.css';
+@import '@fontsource/eb-garamond/latin-500.css';
+@import '@fontsource/eb-garamond/latin-400-italic.css';
+@import '@fontsource/great-vibes/latin-400.css';
+@import '@fontsource/playfair-display/latin-400.css';
+@import '@fontsource/playfair-display/latin-500.css';
+
 .lp {
   /* A stacking context of its own, so the film behind the gallery (z-index -1) stays above the paper but under all content. */
   isolation: isolate;

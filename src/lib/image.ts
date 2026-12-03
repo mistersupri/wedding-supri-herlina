@@ -25,6 +25,24 @@ function canvasOf(width: number, height: number) {
   return { canvas, ctx };
 }
 
+/** The extension that goes with an image type. */
+const EXT: Record<string, string> = { 'image/png': 'png', 'image/webp': 'webp', 'image/jpeg': 'jpg' };
+export const renamed = (name: string, type: string) => `${name.replace(/\.[^.]+$/, '')}.${EXT[type] ?? 'jpg'}`;
+
+/**
+ * Encode a canvas. Photos (JPEG) are saved as WebP where the browser can write it (about 30% lighter at the same look);
+ * a browser that cannot (older Safari answers with PNG) gets JPEG. Transparent PNGs stay PNG.
+ */
+export async function encode(canvas: HTMLCanvasElement, type: 'image/png' | 'image/jpeg', quality: number): Promise<{ blob: Blob; type: string } | null> {
+  const toBlob = (t: string, q?: number) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, t, q));
+  if (type === 'image/jpeg') {
+    const webp = await toBlob('image/webp', quality);
+    if (webp && webp.type === 'image/webp') return { blob: webp, type: 'image/webp' };
+  }
+  const blob = await toBlob(type, quality);
+  return blob ? { blob, type } : null;
+}
+
 /** Downscale an image file to `maxDimension` before upload. Falls back to the original on failure. */
 export async function resizeImageFile(file: File, maxDimension = 1600, quality = 0.85): Promise<File> {
   if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') return file;
@@ -34,9 +52,8 @@ export async function resizeImageFile(file: File, maxDimension = 1600, quality =
     const { width, height } = fitWithin(img.naturalWidth, img.naturalHeight, maxDimension);
     const { canvas, ctx } = canvasOf(width, height);
     ctx.drawImage(img, 0, 0, width, height);
-    const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
-    return blob && blob.size < file.size ? new File([blob], file.name, { type }) : file;
+    const out = await encode(canvas, file.type === 'image/png' ? 'image/png' : 'image/jpeg', quality);
+    return out && out.blob.size < file.size ? new File([out.blob], renamed(file.name, out.type), { type: out.type }) : file;
   } catch {
     return file;
   } finally {

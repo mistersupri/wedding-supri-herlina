@@ -8,7 +8,7 @@ import { useActiveSection } from '../../../../hooks/useActiveSection.js';
 import { dateParts, formatDateTime, initials } from '../../../../lib/format.js';
 import { googleCalendarUrl } from '../../../../lib/calendar.js';
 import { GalleryLightbox } from '../../../../components/wedding/GalleryLightbox.js';
-import { GiftQrDialog, timeRange, useTemplateFonts, usePhotoPool } from '../shared/kit.js';
+import { GiftQrDialog, timeRange, usePhotoPool } from '../shared/kit.js';
 import { TemplateRsvp } from '../shared/TemplateRsvp.js';
 import { LayarCover } from './LayarCover.js';
 import { LayarHero } from './LayarHero.js';
@@ -26,9 +26,6 @@ import garland from './assets/garland.webp';
 import divider from './assets/divider.webp';
 import { GalleryRibbon } from './GalleryRibbon.js';
 import './layar.css';
-
-const FONTS =
-  'family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Great+Vibes&family=Playfair+Display:wght@400;500';
 
 const NAV = [
   { id: 'top', label: 'Home' },
@@ -430,19 +427,36 @@ const Events: React.FC = () => {
   );
 };
 
+/** True while the browser has a connection. */
+function useOnline() {
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+  return online;
+}
+
 const MapSection: React.FC = () => {
   const { invitation: inv, guest } = useInvitation();
+  const online = useOnline();
   const event = inv.events.find((e) => e.mapsEmbedUrl) || inv.events[0];
   if (!event) return null;
   return (
     <section className="lp-map" aria-label="Lokasi acara">
       <div className="lp-map-box">
-        {guest && event.mapsEmbedUrl ? (
+        {guest && event.mapsEmbedUrl && online ? (
           <iframe title={`Peta ${event.venueName}`} src={event.mapsEmbedUrl} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
         ) : (
           <span className="lp-map-ph">
             <MapPin size={34} aria-hidden="true" />
-            {guest ? event.venueName : 'Peta dibuka dengan kode undangan'}
+            {guest ? (online ? event.venueName : `${event.venueName} · peta tampil saat ada internet`) : 'Peta dibuka dengan kode undangan'}
           </span>
         )}
       </div>
@@ -721,7 +735,6 @@ const LayarTemplate: React.FC = () => {
   useEffect(() => {
     if (heroIsVideo) music.hold(true, 0);
   }, [heroIsVideo, music.hold]);
-  useTemplateFonts(FONTS);
   useScrollAnimations(rootRef, isOpen);
   return (
     <div className="lp" ref={rootRef}>
