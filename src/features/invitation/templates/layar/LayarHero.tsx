@@ -15,6 +15,8 @@ interface Slide {
 const HOLD_MS = 7000;
 /** How long the sound takes to pass between the video and the music. */
 const FADE_MS = 900;
+/** Silence left between the video's sound and the music. */
+const GAP_MS = 450;
 const MAX_SLIDES = 3;
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -65,29 +67,46 @@ export const LayarHero: React.FC<{ ready?: boolean }> = ({ ready = true }) => {
     return () => later.forEach(clearTimeout);
   }, [current, isOpen, ready, inView, paused]);
 
-  // Sound: while the cover is on screen, the video's own sound plays and the music gives way to it. Scrolled past, the video fades out
-  // and the music fades in; back on the cover, the other way round. A guest who paused the music hears neither.
-  const wantsSound = music.available ? music.playing : true;
+  // Sound: while the cover is on screen, the video's own sound plays and the music is held back. Scrolled past, the video fades out
+  // and then, after a short silence, the music starts and fades in; back on the cover, the other way round. The two never overlap.
+  // A guest who paused the music hears neither; one who asked for the music (while the video spoke) hears the music only.
+  const wantsSound = music.available ? music.wanted && !music.preferred : true;
   const videoSound = isOpen && ready && inView && !paused && !videoMuted && wantsSound && current?.kind === 'video';
   const { hold } = music;
+  const musicSounding = useRef(false);
+  musicSounding.current = music.playing;
   useEffect(() => {
-    for (const [key, v] of Object.entries(videos.current)) {
-      if (!v) continue;
-      if (key === current?.key && videoSound) {
-        if (v.muted) {
-          v.volume = 0;
-          v.muted = false;
-        }
-        fadeVolume(v, 1, FADE_MS);
-      } else if (!v.muted) {
-        fadeVolume(v, 0, FADE_MS, () => {
-          v.muted = true;
-        });
-      }
-    }
-    // While the envelope is still opening the cover has its own sound; the music waits for the cover to finish.
+    const timers: number[] = [];
     const waiting = !ready && slides[0]?.kind === 'video';
-    hold(videoSound || waiting, FADE_MS);
+    const audibleVideo = Object.values(videos.current).some((v) => v && !v.muted && v.volume > 0.05);
+    if (videoSound) {
+      // Music out first; the video comes in once it has gone (at once if the music was not sounding).
+      hold(true, FADE_MS);
+      const wait = musicSounding.current ? FADE_MS + GAP_MS : 0;
+      timers.push(
+        window.setTimeout(() => {
+          for (const [key, v] of Object.entries(videos.current)) {
+            if (v && key === current?.key) {
+              if (v.muted) {
+                v.volume = 0;
+                v.muted = false;
+              }
+              fadeVolume(v, 1, FADE_MS);
+            }
+          }
+        }, wait),
+      );
+      for (const [key, v] of Object.entries(videos.current)) {
+        if (v && key !== current?.key && !v.muted) fadeVolume(v, 0, FADE_MS, () => (v.muted = true));
+      }
+    } else {
+      // Video out first; the music comes in once it has gone, after a short silence (at once if the video was silent).
+      for (const v of Object.values(videos.current)) if (v && !v.muted) fadeVolume(v, 0, FADE_MS, () => (v.muted = true));
+      const wait = audibleVideo ? FADE_MS + GAP_MS : 0;
+      if (waiting) hold(true, FADE_MS);
+      else timers.push(window.setTimeout(() => hold(false, FADE_MS), wait));
+    }
+    return () => timers.forEach(clearTimeout);
   }, [current, videoSound, hold, ready, slides]);
 
   useEffect(() => {
