@@ -37,7 +37,7 @@ function useSlides(): Slide[] {
 }
 
 /** Full-screen opening scene: the couple's video or photos, names at the foot, the guest's greeting and controls. */
-export const LayarHero: React.FC = () => {
+export const LayarHero: React.FC<{ ready?: boolean }> = ({ ready = true }) => {
   const { invitation: inv, isOpen, displayName, isCheckingGuest, music } = useInvitation();
   const slides = useSlides();
   const [index, setIndex] = useState(0);
@@ -57,18 +57,18 @@ export const LayarHero: React.FC = () => {
     const later: number[] = [];
     for (const [key, v] of Object.entries(videos.current)) {
       if (!v) continue;
-      if (key === current?.key && isOpen && inView && !paused) v.play().catch(() => undefined);
+      if (key === current?.key && isOpen && ready && inView && !paused) v.play().catch(() => undefined);
       // Scrolled away: keep playing while its sound fades out, then stop.
       else if (key === current?.key && !inView && !paused) later.push(window.setTimeout(() => v.pause(), FADE_MS + 60));
       else v.pause();
     }
     return () => later.forEach(clearTimeout);
-  }, [current, isOpen, inView, paused]);
+  }, [current, isOpen, ready, inView, paused]);
 
   // Sound: while the cover is on screen, the video's own sound plays and the music gives way to it. Scrolled past, the video fades out
   // and the music fades in; back on the cover, the other way round. A guest who paused the music hears neither.
   const wantsSound = music.available ? music.playing : true;
-  const videoSound = isOpen && inView && !paused && !videoMuted && wantsSound && current?.kind === 'video';
+  const videoSound = isOpen && ready && inView && !paused && !videoMuted && wantsSound && current?.kind === 'video';
   const { fadeTo } = music;
   useEffect(() => {
     for (const [key, v] of Object.entries(videos.current)) {
@@ -85,8 +85,10 @@ export const LayarHero: React.FC = () => {
         });
       }
     }
-    fadeTo(videoSound ? 0 : 1, FADE_MS);
-  }, [current, videoSound, fadeTo]);
+    // While the envelope is still opening the cover has its own sound; the music waits for the cover to finish.
+    const waiting = !ready && slides[0]?.kind === 'video';
+    fadeTo(videoSound || waiting ? 0 : 1, FADE_MS);
+  }, [current, videoSound, fadeTo, ready, slides]);
   // Leaving the page (another template, unmount) gives the music its volume back.
   useEffect(() => () => fadeTo(1, 0), [fadeTo]);
 
@@ -99,7 +101,15 @@ export const LayarHero: React.FC = () => {
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.15 });
+    // On screen once a good part of it shows, off screen once most of it is gone; in between it keeps its state, so a
+    // small scroll near the edge cannot flip the sound back and forth.
+    const io = new IntersectionObserver(
+      (entries) => {
+        const ratio = entries[entries.length - 1].intersectionRatio;
+        setInView((was) => (ratio >= 0.4 ? true : ratio < 0.15 ? false : was));
+      },
+      { threshold: [0, 0.15, 0.4, 0.7, 1] },
+    );
     io.observe(el);
     return () => io.disconnect();
   }, []);

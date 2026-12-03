@@ -705,9 +705,14 @@ const Credits: React.FC = () => {
 
 /** "Layar Perak": a warm paper invitation that opens from a sealed envelope, with orchids falling as it opens. */
 const LayarTemplate: React.FC = () => {
-  const { isOpen } = useInvitation();
   const [shower, setShower] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const { isOpen, invitation: invForHero, music } = useInvitation();
+  // A video cover speaks first: keep the music silent from the very first moment (the opening tap starts it at volume 0).
+  const heroIsVideo = invForHero.heroMediaType === 'VIDEO' && Boolean(invForHero.heroVideoUrl);
+  useEffect(() => {
+    if (heroIsVideo) music.fadeTo(0, 0);
+  }, [heroIsVideo, music.fadeTo]);
   useTemplateFonts(FONTS);
   useScrollAnimations(rootRef, isOpen);
   return (
@@ -717,7 +722,7 @@ const LayarTemplate: React.FC = () => {
         <>
           <Nav />
           <main>
-            <LayarHero />
+            <LayarHero ready={shower} />
             <Greeting />
             <Quote />
             <FilmStrip />
