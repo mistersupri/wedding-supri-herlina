@@ -69,7 +69,7 @@ export const LayarHero: React.FC<{ ready?: boolean }> = ({ ready = true }) => {
   // and the music fades in; back on the cover, the other way round. A guest who paused the music hears neither.
   const wantsSound = music.available ? music.playing : true;
   const videoSound = isOpen && ready && inView && !paused && !videoMuted && wantsSound && current?.kind === 'video';
-  const { fadeTo } = music;
+  const { hold } = music;
   useEffect(() => {
     for (const [key, v] of Object.entries(videos.current)) {
       if (!v) continue;
@@ -87,10 +87,8 @@ export const LayarHero: React.FC<{ ready?: boolean }> = ({ ready = true }) => {
     }
     // While the envelope is still opening the cover has its own sound; the music waits for the cover to finish.
     const waiting = !ready && slides[0]?.kind === 'video';
-    fadeTo(videoSound || waiting ? 0 : 1, FADE_MS);
-  }, [current, videoSound, fadeTo, ready, slides]);
-  // Leaving the page (another template, unmount) gives the music its volume back.
-  useEffect(() => () => fadeTo(1, 0), [fadeTo]);
+    hold(videoSound || waiting, FADE_MS);
+  }, [current, videoSound, hold, ready, slides]);
 
   useEffect(() => {
     if (!current || current.kind !== 'image' || count < 2 || paused || !inView) return;

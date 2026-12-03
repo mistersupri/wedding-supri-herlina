@@ -708,11 +708,11 @@ const LayarTemplate: React.FC = () => {
   const [shower, setShower] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const { isOpen, invitation: invForHero, music } = useInvitation();
-  // A video cover speaks first: keep the music silent from the very first moment (the opening tap starts it at volume 0).
+  // A video cover speaks first: the music is held back from the very first moment and only starts (from 0:00) once the cover is passed.
   const heroIsVideo = invForHero.heroMediaType === 'VIDEO' && Boolean(invForHero.heroVideoUrl);
   useEffect(() => {
-    if (heroIsVideo) music.fadeTo(0, 0);
-  }, [heroIsVideo, music.fadeTo]);
+    if (heroIsVideo) music.hold(true, 0);
+  }, [heroIsVideo, music.hold]);
   useTemplateFonts(FONTS);
   useScrollAnimations(rootRef, isOpen);
   return (

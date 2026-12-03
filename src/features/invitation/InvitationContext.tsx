@@ -33,8 +33,13 @@ interface InvitationContextValue {
     playing: boolean;
     title: string;
     toggle: () => void;
-    /** Move the music's volume (0 to 1) over `ms`, e.g. to give way to a video's own sound. */
+    /** Move the music's volume (0 to 1) over `ms`. */
     fadeTo: (level: number, ms?: number) => void;
+    /**
+     * Hold the music back while something else (a cover video) has the floor. Held, the music is not playing at all,
+     * but still counts as "on" for the guest. Released, it starts (the first time from 0:00, later where it was) and fades in.
+     */
+    hold: (on: boolean, ms?: number) => void;
   };
 }
 
@@ -77,6 +82,11 @@ export const InvitationProvider: React.FC<{ invitation: InvitationData; children
   const [pass, setPass] = useState<{ open: boolean; rsvp: RsvpSummary | null }>({ open: false, rsvp: null });
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
+  const heldRef = useRef(false);
+  const wantRef = useRef(false);
+  /** The held music has been let go at least once: before that, holding it also keeps it at 0:00. */
+  const releasedRef = useRef(false);
+  wantRef.current = playing;
   const { guest } = access;
 
   // The public payload leaves out addresses and gift accounts; a verified guest fetches them separately.
@@ -125,14 +135,52 @@ export const InvitationProvider: React.FC<{ invitation: InvitationData; children
   // Opening the cover is the user gesture browsers require before audio may play.
   const open = useCallback(() => {
     setIsOpen(true);
-    audioRef.current?.play().catch(() => undefined);
+    const audio = audioRef.current;
+    if (!audio) return;
+    const started = audio.play();
+    if (heldRef.current) {
+      // Held back (a cover video speaks first): the tap only unlocks audio for later (iOS needs this), and the music
+      // counts as on. It starts from 0:00 when the cover is passed.
+      setPlaying(true);
+      started
+        ?.then(() => {
+          if (!heldRef.current) return;
+          audio.pause();
+          if (!releasedRef.current) audio.currentTime = 0;
+        })
+        .catch(() => undefined);
+    } else started?.catch(() => undefined);
   }, []);
 
   const toggle = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    if (heldRef.current) {
+      // Nothing is playing while held; the guest's choice is applied when the music is released.
+      setPlaying((p) => !p);
+      return;
+    }
     if (audio.paused) audio.play().catch(() => undefined);
     else audio.pause();
+  }, []);
+
+  const hold = useCallback((on: boolean, ms = 800) => {
+    const audio = audioRef.current;
+    heldRef.current = on;
+    if (!audio) return;
+    if (on) {
+      fadeVolume(audio, 0, ms, () => {
+        if (!heldRef.current) return;
+        if (!audio.paused) audio.pause();
+        if (!releasedRef.current) audio.currentTime = 0;
+      });
+    } else {
+      // The first release starts the song from its beginning, however far it ran while the tap was unlocking audio.
+      if (!releasedRef.current) audio.currentTime = 0;
+      releasedRef.current = true;
+      if (wantRef.current && audio.paused) audio.play().catch(() => undefined);
+      fadeVolume(audio, wantRef.current ? 1 : 0, ms);
+    }
   }, []);
 
   const fadeTo = useCallback((level: number, ms = 800) => {
@@ -152,9 +200,9 @@ export const InvitationProvider: React.FC<{ invitation: InvitationData; children
       showPass: (rsvp = null) => setPass({ open: true, rsvp }),
       photoMomentsHref: cameraHref(invitation, guest),
       isAdmin: isAuthenticated,
-      music: { available: Boolean(invitation.musicUrl), playing, title: invitation.musicTitle, toggle, fadeTo },
+      music: { available: Boolean(invitation.musicUrl), playing, title: invitation.musicTitle, toggle, fadeTo, hold },
     }),
-    [invitation, names, guest, access.isChecking, access.displayName, access.unlock, isOpen, open, isAuthenticated, playing, toggle, fadeTo],
+    [invitation, names, guest, access.isChecking, access.displayName, access.unlock, isOpen, open, isAuthenticated, playing, toggle, fadeTo, hold],
   );
 
   return (
@@ -167,7 +215,7 @@ export const InvitationProvider: React.FC<{ invitation: InvitationData; children
           loop
           preload="none"
           onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
+          onPause={() => !heldRef.current && setPlaying(false)}
         />
       )}
       {guest && (
