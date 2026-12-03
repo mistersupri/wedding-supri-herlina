@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import { dateParts } from '../../../../lib/format.js';
 import { useInvitation } from '../../InvitationContext.js';
 import { usePhotoPool } from '../shared/kit.js';
@@ -45,8 +45,6 @@ export const LayarHero: React.FC<{ ready?: boolean }> = ({ ready = true }) => {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [inView, setInView] = useState(true);
-  // The guest silenced the video's own sound (the music then plays as usual).
-  const [videoMuted, setVideoMuted] = useState(false);
   const root = useRef<HTMLElement>(null);
   const videos = useRef<Record<string, HTMLVideoElement | null>>({});
   const count = slides.length;
@@ -69,9 +67,9 @@ export const LayarHero: React.FC<{ ready?: boolean }> = ({ ready = true }) => {
 
   // Sound: while the cover is on screen, the video's own sound plays and the music is held back. Scrolled past, the video fades out
   // and then, after a short silence, the music starts and fades in; back on the cover, the other way round. The two never overlap.
-  // A guest who paused the music hears neither; one who asked for the music (while the video spoke) hears the music only.
-  const wantsSound = music.available ? music.wanted && !music.preferred : true;
-  const videoSound = isOpen && ready && inView && !paused && !videoMuted && wantsSound && current?.kind === 'video';
+  // The sound button in the nav mutes both: turned off, neither the video nor the music is heard.
+  const wantsSound = music.wanted;
+  const videoSound = isOpen && ready && inView && !paused && wantsSound && current?.kind === 'video';
   const { hold } = music;
   const musicSounding = useRef(false);
   musicSounding.current = music.playing;
@@ -183,17 +181,6 @@ export const LayarHero: React.FC<{ ready?: boolean }> = ({ ready = true }) => {
             {hasVideo && (
               <button type="button" className="lp-round" onClick={() => setPaused((p) => !p)} aria-pressed={paused} aria-label={paused ? 'Putar video' : 'Jeda video'}>
                 {paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
-              </button>
-            )}
-            {current?.kind === 'video' && (
-              <button
-                type="button"
-                className="lp-round"
-                onClick={() => setVideoMuted((m) => !m)}
-                aria-pressed={videoMuted}
-                aria-label={videoMuted ? 'Nyalakan suara video' : 'Matikan suara video'}
-              >
-                {videoMuted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
               </button>
             )}
             {count > 1 && (

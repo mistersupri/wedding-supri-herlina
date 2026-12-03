@@ -34,8 +34,6 @@ interface InvitationContextValue {
     playing: boolean;
     /** The guest wants sound: true from the opening tap until they pause the music. Held-back music is wanted but not playing yet. */
     wanted: boolean;
-    /** The guest asked for the music while a cover video had the floor: the music wins over the video's own sound. */
-    preferred: boolean;
     title: string;
     toggle: () => void;
     /** Move the music's volume (0 to 1) over `ms`. */
@@ -88,7 +86,6 @@ export const InvitationProvider: React.FC<{ invitation: InvitationData; children
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [wanted, setWanted] = useState(false);
-  const [preferred, setPreferred] = useState(false);
   const heldRef = useRef(false);
   const wantRef = useRef(false);
   /** The held music has been let go at least once: before that, holding it also keeps it at 0:00. */
@@ -142,6 +139,7 @@ export const InvitationProvider: React.FC<{ invitation: InvitationData; children
   // Opening the cover is the user gesture browsers require before audio may play.
   const open = useCallback(() => {
     setIsOpen(true);
+    setWanted(true);
     const audio = audioRef.current;
     if (!audio) return;
     const started = audio.play();
@@ -161,28 +159,15 @@ export const InvitationProvider: React.FC<{ invitation: InvitationData; children
 
   const toggle = useCallback(() => {
     const audio = audioRef.current;
-    if (!audio) return;
-    if (heldRef.current) {
-      if (wantRef.current) {
-        // Wanted but held back, and the guest taps the button: they want the music now, ahead of the video's sound.
-        setPreferred(true);
-        heldRef.current = false;
-        audio.play().catch(() => undefined);
-        fadeVolume(audio, 1, 600);
-      } else {
-        setWanted(true);
-      }
+    // Held back (a cover video has the floor) or nothing to play: the button only changes whether sound is wanted.
+    if (!audio || heldRef.current) {
+      setWanted((w) => !w);
       return;
     }
     if (audio.paused) {
-      // The guest turned the music on by hand: it wins over a cover video's own sound from now on.
-      setPreferred(true);
       audio.play().catch(() => undefined);
       fadeVolume(audio, 1, 300);
-    } else {
-      audio.pause();
-      setPreferred(false);
-    }
+    } else audio.pause();
   }, []);
 
   const hold = useCallback((on: boolean, ms = 800) => {
@@ -221,9 +206,9 @@ export const InvitationProvider: React.FC<{ invitation: InvitationData; children
       showPass: (rsvp = null) => setPass({ open: true, rsvp }),
       photoMomentsHref: cameraHref(invitation, guest),
       isAdmin: isAuthenticated,
-      music: { available: Boolean(invitation.musicUrl), playing, wanted, preferred, title: invitation.musicTitle, toggle, fadeTo, hold },
+      music: { available: Boolean(invitation.musicUrl), playing, wanted, title: invitation.musicTitle, toggle, fadeTo, hold },
     }),
-    [invitation, names, guest, access.isChecking, access.displayName, access.unlock, isOpen, open, isAuthenticated, playing, wanted, preferred, toggle, fadeTo, hold],
+    [invitation, names, guest, access.isChecking, access.displayName, access.unlock, isOpen, open, isAuthenticated, playing, wanted, toggle, fadeTo, hold],
   );
 
   return (

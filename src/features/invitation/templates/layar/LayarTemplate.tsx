@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarPlus, Camera, Check, Lock, MapPin, Pause, Play, QrCode, X } from 'lucide-react';
+import { CalendarPlus, Camera, Check, Lock, MapPin, QrCode, Volume2, VolumeX, X } from 'lucide-react';
 import { useInvitation } from '../../InvitationContext.js';
 import { useGuestbook } from '../../hooks/useGuestbook.js';
 import { useCountdown } from '../../../../hooks/useCountdown.js';
@@ -151,6 +151,7 @@ function useScrollAnimations(ref: React.RefObject<HTMLElement | null>, enabled: 
 
 const Nav: React.FC = () => {
   const { invitation, music, guest, showPass, photoMomentsHref } = useInvitation();
+  const heroHasVideo = invitation.heroMediaType === 'VIDEO' && Boolean(invitation.heroVideoUrl);
   const active = useActiveSection(NAV.slice(1).map((n) => n.id));
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
@@ -184,10 +185,17 @@ const Nav: React.FC = () => {
             <Camera size={16} aria-hidden="true" /> <span className="lp-lbl">Kamera</span>
           </a>
         )}
-        {music.available && (
-          <button type="button" className="lp-music" onClick={music.toggle} aria-pressed={music.playing} aria-label={music.playing ? 'Jeda musik' : 'Putar musik'}>
-            <span>{music.playing ? 'On' : 'Off'}</span>
-            {music.playing ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+        {(music.available || heroHasVideo) && (
+          <button
+            type="button"
+            className="lp-music"
+            onClick={music.toggle}
+            aria-pressed={music.wanted}
+            aria-label={music.wanted ? 'Matikan suara' : 'Nyalakan suara'}
+            title={music.wanted ? 'Matikan suara' : 'Nyalakan suara'}
+          >
+            <span>{music.wanted ? 'On' : 'Off'}</span>
+            {music.wanted ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
           </button>
         )}
       </div>
