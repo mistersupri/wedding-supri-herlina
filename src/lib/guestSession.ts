@@ -52,3 +52,50 @@ export function writeLocal(key: string, value: unknown) {
     // Per-device convenience only.
   }
 }
+
+const CODE_PARAMS = ['c', 'code', 'slug', 'u'];
+const NAME_PARAMS = ['to', 'guest', 'nama'];
+const GUEST_KEYS = {
+  stored: STORAGE_KEY,
+  details: (code: string) => `wedding_guest_details_${code}`,
+  rsvpEdited: (name: string) => `wedding_rsvp_edited_${name.trim().toLowerCase()}`,
+};
+
+/** Everything the page keeps about a guest code: their saved login, address details, per-device RSVP memory and cached answers. */
+export async function forgetGuest(code: string) {
+  const clean = code.trim().toUpperCase();
+  const stored = loadStoredGuest();
+  try {
+    if (stored?.slug === clean) {
+      localStorage.removeItem(GUEST_KEYS.stored);
+      localStorage.removeItem(GUEST_KEYS.rsvpEdited(stored.name));
+    }
+    localStorage.removeItem(GUEST_KEYS.details(clean));
+  } catch {
+    // Storage blocked: nothing was saved there either.
+  }
+  // Cached server answers asked for with this code (guest book "mine", camera pages), kept for offline use.
+  try {
+    if (typeof caches !== 'undefined') {
+      const names = await caches.keys();
+      for (const name of names.filter((n) => n.startsWith('api-'))) {
+        const cache = await caches.open(name);
+        for (const request of await cache.keys()) {
+          const params = new URL(request.url).searchParams;
+          if ([...params.values()].some((v) => v.trim().toUpperCase() === clean)) await cache.delete(request);
+        }
+      }
+    }
+  } catch {
+    // The cache is a convenience; the next online visit rebuilds it.
+  }
+  // The link in the address bar carries the refused code and the name that went with it.
+  try {
+    const url = new URL(window.location.href);
+    const had = [...CODE_PARAMS, ...NAME_PARAMS].some((k) => url.searchParams.has(k));
+    for (const k of [...CODE_PARAMS, ...NAME_PARAMS]) url.searchParams.delete(k);
+    if (had) window.history.replaceState({}, '', url.toString());
+  } catch {
+    // Not in a browser window.
+  }
+}

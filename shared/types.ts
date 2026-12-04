@@ -202,6 +202,8 @@ export interface GuestAccessVerification {
   message?: string;
   /** The server could not be reached, so the code was neither accepted nor refused. */
   offline?: boolean;
+  /** The server itself answered about this code (accepted or refused). False for errors, rate limits, and no signal. */
+  answered?: boolean;
 }
 
 export interface PhotoMoment {

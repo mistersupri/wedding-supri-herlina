@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { publicApi } from '../../../lib/api.js';
 import { queryKeys } from '../../../lib/queryKeys.js';
-import { loadStoredGuest, readInvitationParams, storeGuest, writeInvitationParams } from '../../../lib/guestSession.js';
+import { forgetGuest, loadStoredGuest, readInvitationParams, storeGuest, writeInvitationParams } from '../../../lib/guestSession.js';
 
 /**
  * Who is reading the invitation. A guest is "verified" when their 4-character code
@@ -19,6 +19,19 @@ export function useGuestAccess() {
     queryFn: () => publicApi.verifyCode(code),
     enabled: code.length === 4,
   });
+  // A code the server really answered "not on the list" for is dropped everywhere: the saved login, address details, cached answers
+  // and the link's code and name. The page then reads as if no code had ever been given. An error or no signal proves nothing,
+  // so those leave everything as it is (a guest verified earlier on this device stays unlocked offline).
+  const [refused, setRefused] = useState(false);
+  const answer = verification.data;
+  useEffect(() => {
+    if (!answer || !answer.answered || answer.isValid || code.length !== 4) return;
+    setRefused(true);
+    void forgetGuest(code);
+    client.removeQueries({ queryKey: queryKeys.guestDetails(code) });
+    setCode('');
+  }, [answer, code, client]);
+
   // With no connection the code cannot be checked; a guest verified earlier on this device stays unlocked.
   const stored = loadStoredGuest();
   const checked = verification.data?.isValid ? verification.data.guest : null;
@@ -42,7 +55,7 @@ export function useGuestAccess() {
     guest,
     isChecking: verification.isLoading,
     /** Name on the cover: the verified guest, else the link's ?to=, else a polite default. */
-    displayName: guest?.name || params.name || 'Tamu Undangan',
+    displayName: guest?.name || (refused ? '' : params.name) || 'Tamu Undangan',
     unlock: unlock.mutateAsync,
   };
 }

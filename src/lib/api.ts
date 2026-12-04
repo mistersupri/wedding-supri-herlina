@@ -226,7 +226,7 @@ export const publicApi = {
   verifyCode: async (code: string): Promise<GuestAccessVerification> => {
     try {
       const json = await publicRequest('/public/verify-access', jsonInit('POST', { code: code.trim().toUpperCase() }));
-      return { isValid: Boolean(json.isValid), guest: json.guest || null, message: json.message };
+      return { isValid: Boolean(json.isValid), guest: json.guest || null, message: json.message, answered: true };
     } catch (err) {
       // `offline` tells the caller this is "could not check", not "not on the list".
       return { isValid: false, guest: null, message: (err as Error).message, offline: (err as ApiError).offline === true };
