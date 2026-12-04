@@ -27,8 +27,8 @@ const NETWORK_TIMEOUT_MS = 3500;
 const MAX_IMAGES = 300;
 const MAX_MEDIA_FILES = 40;
 /** One file above this, or all warmed files together above the total, are left to stream online as usual. */
-const MAX_MEDIA_FILE_BYTES = 80 * 1024 * 1024;
-const MAX_MEDIA_TOTAL_BYTES = 200 * 1024 * 1024;
+const MAX_MEDIA_FILE_BYTES = 100 * 1024 * 1024;
+const MAX_MEDIA_TOTAL_BYTES = 250 * 1024 * 1024;
 const MAX_API_ENTRIES = 60;
 
 const API_READS = [
@@ -103,7 +103,11 @@ self.addEventListener('fetch', (event) => {
     if (API_READS.some((re) => re.test(path))) {
       // With a query (?c=CODE, paging) the same path without it is the next best answer.
       const plain = url.search ? url.origin + url.pathname : null;
-      event.respondWith(networkFirst(event, request, API_CACHE, request.url, MAX_API_ENTRIES, plain));
+      const answer = networkFirst(event, request, API_CACHE, request.url, MAX_API_ENTRIES, plain);
+      event.respondWith(answer);
+      // Every visit that loads the invitation also makes sure its videos and music are saved for offline, from here,
+      // so it does not depend on the page (or on an older page script) asking for it.
+      if (path === '/api/invitation') event.waitUntil(answer.then(() => warmFromInvitation(request.url)).catch(() => undefined));
     }
     return;
   }
@@ -336,6 +340,27 @@ async function warmMedia(urls) {
     }
   }
   await trim(cache, MAX_MEDIA_FILES);
+}
+
+let lastMediaWarm = 0;
+/** Reads the invitation answer and saves its cover video, music and gallery videos (at most every few minutes). */
+async function warmFromInvitation(key) {
+  if (Date.now() - lastMediaWarm < 5 * 60_000) return;
+  const conn = self.navigator && self.navigator.connection;
+  if (conn && (conn.saveData || /^(slow-)?2g$/.test(conn.effectiveType || ''))) return;
+  // The answer was just saved by networkFirst; reading the saved copy leaves the live one untouched for the page.
+  const saved = await (await caches.open(API_CACHE)).match(key);
+  const json = saved && (await saved.json());
+  const inv = json && (json.data || json);
+  if (!inv) return;
+  lastMediaWarm = Date.now();
+  const urls = [
+    inv.heroMediaType === 'VIDEO' ? inv.heroVideoUrl : null,
+    ...(inv.heroSlides || []).filter((h) => h && h.type === 'VIDEO').map((h) => h.url),
+    inv.musicUrl,
+    ...(inv.gallery || []).filter((g) => g && g.mediaType === 'VIDEO').map((g) => g.url),
+  ].filter((u) => typeof u === 'string' && u);
+  await warmMedia(urls);
 }
 
 /** Is there at least twice `bytes` of storage left? (Unknown counts as yes.) */

@@ -12,6 +12,15 @@ export const OfflineNotice: React.FC = () => {
     registerServiceWorker((fn) => setApply(() => fn));
   }, []);
 
+  // A waiting update is applied while the page is out of sight (the guest switched app or tab), so it never reloads under their finger
+  // and the next visit already runs the new version, which is what saves the videos and music for offline.
+  useEffect(() => {
+    if (!apply) return;
+    const onHide = () => document.visibilityState === 'hidden' && apply();
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, [apply]);
+
   if (!apply) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-40 flex flex-col items-center gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
