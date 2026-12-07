@@ -7,22 +7,30 @@ import cornerTl from './assets/corner-tl.webp';
 import cornerBr from './assets/corner-br.webp';
 
 export const COVER_VIDEO = '/media/envelope-opener.webm';
-/** Longest we wait for the opening clip before showing the invitation anyway. */
-const VIDEO_TIMEOUT = 6500;
-const FADE_MS = 650;
+/** Second of the opening clip at which the flap starts to lift: the invitation begins to show through from here. */
+const REVEAL_AT = 1.5;
+/** Longest we wait for the clip to get that far before showing the invitation anyway. */
+const REVEAL_TIMEOUT = 3500;
+/** The envelope dissolves into the page over this long, while the clip is still playing its last moments. */
+const FADE_MS = 1500;
+/** With no clip to play, a short dissolve. */
+const QUICK_FADE_MS = 650;
 
 type Phase = 'closed' | 'playing' | 'fading' | 'gone';
 
 /**
- * The closed envelope. Touching the seal starts the invitation (so the music begins inside the tap),
- * plays the opening clip, then fades away to the page behind it. Scrolling is locked while it is up.
+ * The closed envelope. Touching the seal starts the invitation (so the music begins inside the tap) and plays the opening clip.
+ * The invitation is already on the page behind the cover; as the flap lifts, the envelope dissolves (and drifts closer, as if the
+ * reader leans in), so the page shows through the opening instead of an empty envelope. Scrolling is locked while it is up.
+ * `onReveal` fires when the dissolve begins, `onOpened` when the cover is gone.
  */
-export const LayarCover: React.FC<{ onOpened?: () => void }> = ({ onOpened }) => {
+export const LayarCover: React.FC<{ onReveal?: () => void; onOpened?: () => void }> = ({ onReveal, onOpened }) => {
   const { invitation, isOpen, open, displayName, isCheckingGuest } = useInvitation();
   const [phase, setPhase] = useState<Phase>(isOpen ? 'gone' : 'closed');
   const [src, setSrc] = useState<string>();
   const videoRef = useRef<HTMLVideoElement>(null);
-  const done = useRef(false);
+  const revealed = useRef(false);
+  const [fadeMs, setFadeMs] = useState(FADE_MS);
 
   // The clip is fetched as a whole file (not streamed with Range requests) so the service worker can keep it for offline.
   useEffect(() => {
@@ -56,13 +64,20 @@ export const LayarCover: React.FC<{ onOpened?: () => void }> = ({ onOpened }) =>
     };
   }, [covered]);
 
-  const finish = useCallback(() => {
-    if (done.current) return;
-    done.current = true;
-    setPhase('fading');
-    onOpened?.();
-    window.setTimeout(() => setPhase('gone'), FADE_MS);
-  }, [onOpened]);
+  const reveal = useCallback(
+    (ms = FADE_MS) => {
+      if (revealed.current) return;
+      revealed.current = true;
+      setFadeMs(ms);
+      setPhase('fading');
+      onReveal?.();
+      window.setTimeout(() => {
+        setPhase('gone');
+        onOpened?.();
+      }, ms);
+    },
+    [onReveal, onOpened],
+  );
 
   const start = () => {
     if (phase !== 'closed') return;
@@ -70,20 +85,20 @@ export const LayarCover: React.FC<{ onOpened?: () => void }> = ({ onOpened }) =>
     playEnvelopeSound();
     const v = videoRef.current;
     if (!v || !src) {
-      finish();
+      reveal(QUICK_FADE_MS);
       return;
     }
     setPhase('playing');
     v.currentTime = 0;
-    v.play().catch(finish);
-    window.setTimeout(finish, VIDEO_TIMEOUT);
+    v.play().catch(() => reveal(QUICK_FADE_MS));
+    window.setTimeout(() => reveal(), REVEAL_TIMEOUT);
   };
 
   if (phase === 'gone') return null;
   const d = dateParts(invitation.weddingDate);
   const stage = `lp-cover is-${phase}`;
   return (
-    <div className={stage} role="dialog" aria-modal="true" aria-label="Sampul undangan">
+    <div className={stage} style={{ '--fade': `${fadeMs}ms` } as React.CSSProperties} role="dialog" aria-modal="true" aria-label="Sampul undangan">
       <img className="lp-cover-corner lp-cover-corner-tl" src={cornerTl} alt="" aria-hidden="true" />
       <img className="lp-cover-corner lp-cover-corner-br" src={cornerBr} alt="" aria-hidden="true" />
 
@@ -111,8 +126,9 @@ export const LayarCover: React.FC<{ onOpened?: () => void }> = ({ onOpened }) =>
           muted
           playsInline
           preload="auto"
-          onEnded={finish}
-          onError={finish}
+          onTimeUpdate={(e) => e.currentTarget.currentTime >= REVEAL_AT && reveal()}
+          onEnded={() => reveal()}
+          onError={() => reveal(QUICK_FADE_MS)}
           aria-hidden="true"
         />
         <div className="lp-cover-text">

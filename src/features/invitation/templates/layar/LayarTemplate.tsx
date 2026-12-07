@@ -727,7 +727,8 @@ const Credits: React.FC = () => {
 
 /** "Layar Perak": a warm paper invitation that opens from a sealed envelope, with orchids falling as it opens. */
 const LayarTemplate: React.FC = () => {
-  const [shower, setShower] = useState(false);
+  // closed: the envelope is shut (or opening); reveal: it is dissolving to the page; done: it is gone.
+  const [stage, setStage] = useState<'closed' | 'reveal' | 'done'>('closed');
   const rootRef = useRef<HTMLDivElement>(null);
   const { isOpen, invitation: invForHero, music } = useInvitation();
   // A video cover speaks first: the music is held back from the very first moment and only starts (from 0:00) once the cover is passed.
@@ -737,13 +738,13 @@ const LayarTemplate: React.FC = () => {
   }, [heroIsVideo, music.hold]);
   useScrollAnimations(rootRef, isOpen);
   return (
-    <div className="lp" ref={rootRef}>
-      <LayarCover onOpened={() => setShower(true)} />
+    <div className={`lp ${isOpen && stage === 'closed' ? 'lp-pre' : ''}`} ref={rootRef}>
+      <LayarCover onReveal={() => setStage('reveal')} onOpened={() => setStage('done')} />
       {isOpen && (
         <>
           <Nav />
           <main>
-            <LayarHero ready={shower} />
+            <LayarHero ready={stage === 'done'} />
             <Greeting />
             <Quote />
             <FilmStrip />
@@ -759,7 +760,7 @@ const LayarTemplate: React.FC = () => {
           <Credits />
         </>
       )}
-      <FallingFlowers run={shower} />
+      <FallingFlowers run={stage !== 'closed'} />
     </div>
   );
 };

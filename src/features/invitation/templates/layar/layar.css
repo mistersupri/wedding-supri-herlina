@@ -1233,7 +1233,7 @@ input.lp-code {
   overflow: hidden;
   background: radial-gradient(circle at 50% 45%, #f3eee5 0%, #e3d9c8 100%);
   color: #2e2a26;
-  transition: opacity 0.65s ease;
+  transition: opacity var(--fade, 0.65s) ease-in-out;
 }
 .lp-cover.is-fading {
   opacity: 0;
@@ -2061,4 +2061,20 @@ input.lp-code {
   width: 112px;
   aspect-ratio: auto;
   margin-bottom: 0;
+}
+
+/* The envelope drifts closer while it dissolves, as if the reader leans in to the letter now open. */
+.lp-cover .lp-envelope {
+  transition: transform var(--fade, 0.65s) ease-in;
+}
+.lp-cover.is-fading .lp-envelope {
+  transform: scale(1.1);
+  transform-origin: 50% 46%;
+}
+
+/* The page sits behind the closed envelope; its opening animations wait until the envelope starts to dissolve. */
+.lp.lp-pre .lp-hero-meta,
+.lp.lp-pre .lp-hero-names,
+.lp.lp-pre .lp-hero-foot {
+  animation-play-state: paused;
 }
