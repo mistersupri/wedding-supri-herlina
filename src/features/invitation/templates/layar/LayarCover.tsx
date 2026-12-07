@@ -7,30 +7,32 @@ import cornerTl from './assets/corner-tl.webp';
 import cornerBr from './assets/corner-br.webp';
 
 export const COVER_VIDEO = '/media/envelope-opener.webm';
-/** Second of the opening clip at which the flap starts to lift: the invitation begins to show through from here. */
-const REVEAL_AT = 1.5;
-/** Longest we wait for the clip to get that far before showing the invitation anyway. */
-const REVEAL_TIMEOUT = 3500;
-/** The envelope dissolves into the page over this long, while the clip is still playing its last moments. */
-const FADE_MS = 1500;
-/** With no clip to play, a short dissolve. */
-const QUICK_FADE_MS = 650;
+/** Second of the opening clip at which the flap is up and the inside of the envelope is open to the page. */
+const LETTER_AT = 1.8;
+/** Longest we wait for the clip to get that far before opening anyway. */
+const LETTER_TIMEOUT = 3500;
+/** How long the page takes to slide down into the opened envelope. */
+const LETTER_MS = 1400;
+/** How long the envelope then takes to slide away down the screen. */
+const DROP_MS = 900;
+/** With no clip to play: a short slide, no waiting. */
+const QUICK_LETTER_MS = 500;
 
-type Phase = 'closed' | 'playing' | 'fading' | 'gone';
+type Phase = 'closed' | 'playing' | 'letter' | 'drop' | 'gone';
 
 /**
  * The closed envelope. Touching the seal starts the invitation (so the music begins inside the tap) and plays the opening clip.
- * The invitation is already on the page behind the cover; as the flap lifts, the envelope dissolves (and drifts closer, as if the
- * reader leans in), so the page shows through the opening instead of an empty envelope. Scrolling is locked while it is up.
- * `onReveal` fires when the dissolve begins, `onOpened` when the cover is gone.
+ * The invitation is already on the page behind the cover. Once the flap is up, a window the shape of the envelope's inside opens
+ * in the cover and the page slides down into it, so the letter shows in the opened envelope (no fading). Then the envelope slides
+ * down off the screen. Scrolling is locked while it is up.
+ * `onLetter` fires when the page starts to slide in, `onDrop` when the envelope starts to leave, `onOpened` when it is gone.
  */
-export const LayarCover: React.FC<{ onReveal?: () => void; onOpened?: () => void }> = ({ onReveal, onOpened }) => {
+export const LayarCover: React.FC<{ onLetter?: () => void; onDrop?: () => void; onOpened?: () => void }> = ({ onLetter, onDrop, onOpened }) => {
   const { invitation, isOpen, open, displayName, isCheckingGuest } = useInvitation();
   const [phase, setPhase] = useState<Phase>(isOpen ? 'gone' : 'closed');
   const [src, setSrc] = useState<string>();
   const videoRef = useRef<HTMLVideoElement>(null);
   const revealed = useRef(false);
-  const [fadeMs, setFadeMs] = useState(FADE_MS);
 
   // The clip is fetched as a whole file (not streamed with Range requests) so the service worker can keep it for offline.
   useEffect(() => {
@@ -65,18 +67,21 @@ export const LayarCover: React.FC<{ onReveal?: () => void; onOpened?: () => void
   }, [covered]);
 
   const reveal = useCallback(
-    (ms = FADE_MS) => {
+    (slide = LETTER_MS) => {
       if (revealed.current) return;
       revealed.current = true;
-      setFadeMs(ms);
-      setPhase('fading');
-      onReveal?.();
+      setPhase('letter');
+      onLetter?.();
       window.setTimeout(() => {
-        setPhase('gone');
-        onOpened?.();
-      }, ms);
+        setPhase('drop');
+        onDrop?.();
+        window.setTimeout(() => {
+          setPhase('gone');
+          onOpened?.();
+        }, DROP_MS);
+      }, slide);
     },
-    [onReveal, onOpened],
+    [onLetter, onDrop, onOpened],
   );
 
   const start = () => {
@@ -85,20 +90,20 @@ export const LayarCover: React.FC<{ onReveal?: () => void; onOpened?: () => void
     playEnvelopeSound();
     const v = videoRef.current;
     if (!v || !src) {
-      reveal(QUICK_FADE_MS);
+      reveal(QUICK_LETTER_MS);
       return;
     }
     setPhase('playing');
     v.currentTime = 0;
-    v.play().catch(() => reveal(QUICK_FADE_MS));
-    window.setTimeout(() => reveal(), REVEAL_TIMEOUT);
+    v.play().catch(() => reveal(QUICK_LETTER_MS));
+    window.setTimeout(() => reveal(), LETTER_TIMEOUT);
   };
 
   if (phase === 'gone') return null;
   const d = dateParts(invitation.weddingDate);
-  const stage = `lp-cover is-${phase}`;
+  const stage = `lp-cover is-${phase} ${phase === 'letter' || phase === 'drop' ? 'is-fading' : ''}`;
   return (
-    <div className={stage} style={{ '--fade': `${fadeMs}ms` } as React.CSSProperties} role="dialog" aria-modal="true" aria-label="Sampul undangan">
+    <div className={stage} style={{ '--drop': `${DROP_MS}ms` } as React.CSSProperties} role="dialog" aria-modal="true" aria-label="Sampul undangan">
       <img className="lp-cover-corner lp-cover-corner-tl" src={cornerTl} alt="" aria-hidden="true" />
       <img className="lp-cover-corner lp-cover-corner-br" src={cornerBr} alt="" aria-hidden="true" />
 
@@ -126,9 +131,9 @@ export const LayarCover: React.FC<{ onReveal?: () => void; onOpened?: () => void
           muted
           playsInline
           preload="auto"
-          onTimeUpdate={(e) => e.currentTarget.currentTime >= REVEAL_AT && reveal()}
+          onTimeUpdate={(e) => e.currentTarget.currentTime >= LETTER_AT && reveal()}
           onEnded={() => reveal()}
-          onError={() => reveal(QUICK_FADE_MS)}
+          onError={() => reveal(QUICK_LETTER_MS)}
           aria-hidden="true"
         />
         <div className="lp-cover-text">

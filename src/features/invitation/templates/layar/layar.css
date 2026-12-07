@@ -1233,10 +1233,29 @@ input.lp-code {
   overflow: hidden;
   background: radial-gradient(circle at 50% 45%, #f3eee5 0%, #e3d9c8 100%);
   color: #2e2a26;
-  transition: opacity var(--fade, 0.65s) ease-in-out;
+  /* A window in the cover the shape of the opened envelope's inside (everything above the V of the pocket). It is closed
+     (flat along the top edge) until the flap is up; then it opens and the page behind shows through it. No fading. */
+  --hx: calc(50% - var(--sw) / 2);
+  --hy: calc(50% - var(--sh) / 2);
+  --x0: var(--hx);
+  --x5: calc(var(--hx) + var(--sw) * 0.5);
+  --x1: calc(var(--hx) + var(--sw));
+  --y0: var(--hy);
+  --yside: calc(var(--hy) + var(--sh) * 0.33);
+  --yvee: calc(var(--hy) + var(--sh) * 0.62);
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--x0) var(--y0), var(--x1) var(--y0), var(--x1) var(--y0), var(--x5) var(--y0), var(--x0) var(--y0), var(--x0) var(--y0), 0 0);
 }
-.lp-cover.is-fading {
-  opacity: 0;
+.lp-cover.is-letter,
+.lp-cover.is-drop {
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--x0) var(--y0), var(--x1) var(--y0), var(--x1) var(--yside), var(--x5) var(--yvee), var(--x0) var(--yside), var(--x0) var(--y0), 0 0);
+  transition: clip-path 0.4s ease-out, transform var(--drop, 0.9s) cubic-bezier(0.55, 0, 0.7, 0.3);
+}
+.lp-cover.is-letter {
+  pointer-events: none;
+}
+/* The envelope slides down off the screen, uncovering the page. */
+.lp-cover.is-drop {
+  transform: translateY(104%);
   pointer-events: none;
 }
 .lp .lp-cover-corner,
@@ -2063,16 +2082,17 @@ input.lp-code {
   margin-bottom: 0;
 }
 
-/* The envelope drifts closer while it dissolves, as if the reader leans in to the letter now open. */
-.lp-cover .lp-envelope {
-  transition: transform var(--fade, 0.65s) ease-in;
+/* The page sits behind the closed envelope, held above the window; when the window opens it slides down into it. */
+.lp .lp-hero {
+  transition: transform var(--letter, 1.4s) cubic-bezier(0.22, 1, 0.36, 1);
 }
-.lp-cover.is-fading .lp-envelope {
-  transform: scale(1.1);
-  transform-origin: 50% 46%;
+.lp .lp-nav {
+  transition: background 0.3s, box-shadow 0.3s, transform var(--letter, 1.4s) cubic-bezier(0.22, 1, 0.36, 1);
 }
-
-/* The page sits behind the closed envelope; its opening animations wait until the envelope starts to dissolve. */
+.lp.lp-pre .lp-hero,
+.lp.lp-pre .lp-nav {
+  transform: translateY(-112%);
+}
 .lp.lp-pre .lp-hero-meta,
 .lp.lp-pre .lp-hero-names,
 .lp.lp-pre .lp-hero-foot {
