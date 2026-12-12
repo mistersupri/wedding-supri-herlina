@@ -18,6 +18,15 @@ describe('guest list', () => {
     for (const slug of slugs) expect(slug).toMatch(/^[2-9A-HJ-NP-Z]{4}$/);
   });
 
+  it('stores and edits the institution name, and finds guests by it', async () => {
+    const g = await guests().create({ name: 'Instansi Test', organization: '  PT Maju Jaya ' });
+    expect(g.organization).toBe('PT Maju Jaya');
+    const edited = await guests().update(g.id, { organization: 'Universitas Indonesia' });
+    expect(edited.organization).toBe('Universitas Indonesia');
+    const found = await guests().page({ search: 'universitas' });
+    expect(found.data.some((x) => x.id === g.id)).toBe(true);
+  });
+
   it('refuses a requested code that someone else already has', async () => {
     await guests().create({ name: 'Satu', slug: 'QQQQ' });
     await expect(guests().create({ name: 'Dua', slug: 'qqqq' })).rejects.toMatchObject({ status: 409 });

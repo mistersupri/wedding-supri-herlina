@@ -62,6 +62,7 @@ function editableFields(patch: Record<string, unknown>) {
   if (patch.category !== undefined) out.category = text(patch.category, 40) || 'Umum';
   if (patch.pax !== undefined) out.pax = wholeNumber(patch.pax, 1, 50) ?? 2;
   if (patch.tableNumber !== undefined) out.tableNumber = text(patch.tableNumber, 40);
+  if (patch.organization !== undefined) out.organization = text(patch.organization, 120);
   if (patch.customNote !== undefined) out.customNote = text(patch.customNote, 500);
   if (patch.invitationSent !== undefined) out.invitationSent = Boolean(patch.invitationSent);
   if (patch.slug !== undefined) out.slug = text(patch.slug, 4).toUpperCase();
@@ -85,6 +86,7 @@ const cleanInput = (input: InvitedGuestInput, lenient = false) => ({
   category: text(input.category, 40) || 'Umum',
   pax: Math.min(50, Math.max(1, Number(input.pax) || 2)),
   tableNumber: text(input.tableNumber, 40),
+  organization: text(input.organization, 120),
   customNote: text(input.customNote, 500),
   invitationSent: Boolean(input.invitationSent),
   invitationSentAt: input.invitationSent ? new Date().toISOString() : null,
@@ -158,7 +160,7 @@ export function guestService(
           (!query.attendance || query.attendance === 'ALL' || (query.attendance === 'CHECKED_IN') === g.isCheckedIn) &&
           (!query.opened || query.opened === 'ALL' || (query.opened === 'OPENED') === Boolean(g.firstOpenedAt)) &&
           (!query.rsvp || query.rsvp === 'ALL' || (query.rsvp === 'REPLIED') === Boolean(g.rsvp)) &&
-          (!q || [g.name, g.slug, g.phone, g.tableNumber, g.category, g.instagram].some((v) => (v || '').toLowerCase().includes(q))),
+          (!q || [g.name, g.slug, g.phone, g.tableNumber, g.category, g.instagram, g.organization].some((v) => (v || '').toLowerCase().includes(q))),
       );
       const by = (f: (g: InvitedGuest) => string) => (a: InvitedGuest, b: InvitedGuest) => f(a).localeCompare(f(b), 'id', { sensitivity: 'base' });
       if (query.sort === 'NEWEST') matched.sort((a, b) => b.createdAt.localeCompare(a.createdAt));

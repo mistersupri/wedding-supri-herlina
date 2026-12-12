@@ -145,6 +145,7 @@ model InvitedGuest {
   category         String         @default("Umum")
   pax              Int            @default(2)
   tableNumber      String         @default("")
+  organization     String         @default("")
   customNote       String         @default("")
   invitationSent   Boolean        @default(false)
   invitationSentAt DateTime?

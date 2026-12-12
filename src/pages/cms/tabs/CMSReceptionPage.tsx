@@ -241,6 +241,7 @@ export const CMSReceptionPage: React.FC = () => {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="font-display text-2xl leading-tight">{selected.name}</p>
+                  {selected.organization && <p className="mt-1 text-sm text-ink">{selected.organization}</p>}
                   <p className="mt-1 text-sm text-ink-soft">
                     {selected.category} · {selected.pax} kursi{selected.tableNumber ? ` · ${selected.tableNumber}` : ''}
                   </p>

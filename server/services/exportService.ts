@@ -20,7 +20,7 @@ export function exportService(deps: {
     async guestsCsv(origin: string) {
       const guests = await deps.guests.list();
       return toCsv(
-        ['Kode', 'Nama', 'Kategori', 'Kursi', 'Telepon', 'Instagram', 'Meja', 'Catatan', 'Undangan terkirim', 'Waktu kirim', 'Undangan dibuka', 'Pertama dibuka', 'Terakhir dibuka', 'Kali dibuka', 'Hadir', 'Waktu check-in', 'Metode', 'Jumlah hadir', 'Souvenir', 'Tautan undangan'],
+        ['Kode', 'Nama', 'Kategori', 'Kursi', 'Telepon', 'Instagram', 'Meja', 'Instansi', 'Catatan', 'Undangan terkirim', 'Waktu kirim', 'Undangan dibuka', 'Pertama dibuka', 'Terakhir dibuka', 'Kali dibuka', 'Hadir', 'Waktu check-in', 'Metode', 'Jumlah hadir', 'Souvenir', 'Tautan undangan'],
         [...guests]
           .sort((a, b) => a.name.localeCompare(b.name, 'id'))
           .map((g) => [
@@ -31,6 +31,7 @@ export function exportService(deps: {
             phoneCell(g.phone),
             g.instagram,
             g.tableNumber,
+            g.organization,
             g.customNote,
             g.invitationSent,
             stamp(g.invitationSentAt),

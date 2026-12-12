@@ -121,6 +121,7 @@ export async function seedDatabase(db: Db, data: LegacyData = createDemoData()) 
         category: g.category || 'Umum',
         pax: g.pax || 2,
         tableNumber: g.tableNumber || '',
+        organization: g.organization || '',
         customNote: g.customNote || '',
         invitationSent: Boolean(g.invitationSent),
         invitationSentAt: g.invitationSentAt ? date(g.invitationSentAt) : null,

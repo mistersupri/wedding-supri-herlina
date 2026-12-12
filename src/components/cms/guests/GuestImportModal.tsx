@@ -23,10 +23,10 @@ function download(blob: Blob, name: string) {
 export function downloadGuestTemplate() {
   const rows = [
     IMPORT_COLUMNS.map((c) => c.title as string),
-    ['Budi Santoso', 'Keluarga', '2', '0812-3456-7890', 'A1', 'Teman kuliah', 'budi.santoso'],
-    ['Siti Aminah & Suami', 'Sahabat', '2', '+62 813 9876 5432', 'A2', '', ''],
+    ['Budi Santoso', 'Keluarga', '2', '0812-3456-7890', 'A1', 'Teman kuliah', 'budi.santoso', 'PT Maju Jaya'],
+    ['Siti Aminah & Suami', 'Sahabat', '2', '+62 813 9876 5432', 'A2', '', '', ''],
   ];
-  download(buildXlsx(rows, 'Tamu', [26, 14, 8, 20, 10, 28, 18]), 'template-daftar-tamu.xlsx');
+  download(buildXlsx(rows, 'Tamu', [26, 14, 8, 20, 10, 28, 18, 26]), 'template-daftar-tamu.xlsx');
 }
 
 /** Import from an Excel / CSV file, or from text pasted out of a spreadsheet. Shows what was read before anything is saved. */
@@ -140,7 +140,7 @@ export const GuestImportModal: React.FC<{
       </div>
 
       <div className="mt-4">
-        <Field label="Atau tempel di sini" hint="Satu tamu per baris. Kolom: Nama, Kategori, Kursi, Telepon, Meja, Catatan, Instagram. Baris pertama boleh berisi judul kolom, urutannya bebas. Hanya nama yang wajib.">
+        <Field label="Atau tempel di sini" hint="Satu tamu per baris. Kolom: Nama, Kategori, Kursi, Telepon, Meja, Catatan, Instagram, Instansi. Baris pertama boleh berisi judul kolom, urutannya bebas. Hanya nama yang wajib.">
           {(p) => (
             <Textarea
               {...p}
@@ -167,7 +167,7 @@ export const GuestImportModal: React.FC<{
               <table className="w-full min-w-[34rem] text-left text-[13px]">
                 <thead className="bg-paper-2 text-ink-soft">
                   <tr>
-                    {['Nama', 'Kategori', 'Kursi', 'Telepon', 'Meja'].map((h) => (
+                    {['Nama', 'Kategori', 'Kursi', 'Telepon', 'Instansi', 'Meja'].map((h) => (
                       <th key={h} className="px-2.5 py-1.5 font-semibold">
                         {h}
                       </th>
@@ -181,6 +181,7 @@ export const GuestImportModal: React.FC<{
                       <td className="px-2.5 py-1.5">{g.category}</td>
                       <td className="px-2.5 py-1.5">{g.pax}</td>
                       <td className="px-2.5 py-1.5">{g.phone || '–'}</td>
+                      <td className="px-2.5 py-1.5">{g.organization || '–'}</td>
                       <td className="px-2.5 py-1.5">{g.tableNumber || '–'}</td>
                     </tr>
                   ))}

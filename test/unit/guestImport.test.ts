@@ -3,6 +3,14 @@ import { parseGuestRows, parseGuestLinesWithIssues } from '../../src/components/
 import { parseDelimited } from '../../src/lib/xlsx.js';
 
 describe('guest import rows', () => {
+  it('reads the institution name from its column', () => {
+    const { guests } = parseGuestRows([
+      ['Nama', 'Nama Instansi'],
+      ['Dewi', 'PT Maju Jaya'],
+    ]);
+    expect(guests[0]).toMatchObject({ name: 'Dewi', organization: 'PT Maju Jaya' });
+  });
+
   it('maps columns by their titles, in any order and with common aliases', () => {
     const { guests, hasHeader, issues } = parseGuestRows([
       ['No', 'Nama Tamu', 'Grup', 'Jumlah Kursi', 'No HP', 'Meja'],

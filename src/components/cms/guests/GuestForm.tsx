@@ -15,6 +15,7 @@ export const emptyGuest = (): InvitedGuestInput => ({
   phone: '',
   instagram: '',
   tableNumber: '',
+  organization: '',
   customNote: '',
   invitationSent: false,
 });
@@ -26,6 +27,7 @@ export const guestToInput = (g: InvitedGuest): InvitedGuestInput => ({
   phone: g.phone || '',
   instagram: g.instagram || '',
   tableNumber: g.tableNumber || '',
+  organization: g.organization || '',
   customNote: g.customNote || '',
   invitationSent: Boolean(g.invitationSent),
 });
@@ -105,6 +107,11 @@ export const GuestForm: React.FC<{ id: string; initial: InvitedGuestInput; onSub
         )}
       </Field>
       <PhoneField optional value={form.phone || ''} onChange={(v) => set('phone', v)} error={errors.phone} />
+      <Field label="Nama instansi" aside="opsional" className="sm:col-span-2">
+        {(p) => (
+          <Input {...p} maxLength={120} autoComplete="off" value={form.organization || ''} onChange={(e) => set('organization', e.target.value)} placeholder="PT Maju Jaya / Universitas Indonesia" />
+        )}
+      </Field>
       <Field label="Meja" aside="opsional">
         {(p) => (
           <Input {...p} maxLength={40} autoComplete="off" value={form.tableNumber} onChange={(e) => set('tableNumber', e.target.value)} placeholder="Meja A2" />
@@ -133,6 +140,7 @@ export const IMPORT_COLUMNS = [
   { key: 'tableNumber', title: 'Meja', aliases: ['meja', 'table', 'no meja', 'nomor meja'] },
   { key: 'customNote', title: 'Catatan', aliases: ['catatan', 'note', 'notes', 'keterangan'] },
   { key: 'instagram', title: 'Instagram', aliases: ['instagram', 'ig'] },
+  { key: 'organization', title: 'Instansi', aliases: ['instansi', 'nama instansi', 'organisasi', 'perusahaan', 'institusi', 'organization', 'company'] },
 ] as const;
 type ImportKey = (typeof IMPORT_COLUMNS)[number]['key'];
 
@@ -140,7 +148,7 @@ const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(
 
 /**
  * Rows of cells (from a pasted list, a CSV or an Excel sheet) to guests. A first row of known column titles
- * (Nama, Kategori, Kursi, Telepon, Meja, Catatan, Instagram, in any order) picks the columns; without titles the
+ * (Nama, Kategori, Kursi, Telepon, Meja, Catatan, Instagram, Instansi, in any order) picks the columns; without titles the
  * order is that of the template. Only the name is required. Numbers and Instagram names are tidied, and anything
  * that cannot be read is reported in `issues` (and left blank) instead of failing the whole list.
  */
@@ -175,6 +183,7 @@ export function parseGuestRows(rows: string[][]): { guests: InvitedGuestInput[];
       pax: seats >= 1 && seats <= 50 ? Math.round(seats) : 2,
       phone: parsed ? parsed.display : '',
       tableNumber: get('tableNumber'),
+      organization: get('organization'),
       customNote: get('customNote'),
       instagram: badHandle ? '' : handle,
     });

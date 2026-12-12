@@ -171,6 +171,8 @@ export interface InvitedGuest {
   /** Seats allocated to this invitation. */
   pax: number;
   tableNumber?: string;
+  /** Institution / company the guest comes from. */
+  organization?: string;
   customNote?: string;
   invitationSent?: boolean;
   invitationSentAt?: string | null;
@@ -381,5 +383,5 @@ export type GuestBulkAction =
   | { action: 'reminded' };
 
 export type InvitedGuestInput = Partial<
-  Pick<InvitedGuest, 'slug' | 'phone' | 'instagram' | 'category' | 'pax' | 'tableNumber' | 'customNote' | 'invitationSent'>
+  Pick<InvitedGuest, 'slug' | 'phone' | 'instagram' | 'category' | 'pax' | 'tableNumber' | 'organization' | 'customNote' | 'invitationSent'>
 > & { name: string };

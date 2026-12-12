@@ -180,8 +180,8 @@ export const InvitedGuestsPanel: React.FC = () => {
     try {
       const list = selected.size ? await selectedGuests() : await fetchAllMatching(params);
       const rows = [
-        ['Nama', 'Kategori', 'Kursi', 'Telepon', 'Meja', 'Catatan', 'Instagram', 'Kode', 'Terkirim', 'Dibuka', 'Terakhir dibuka', 'Hadir'],
-        ...list.map((g) => [g.name, g.category, String(g.pax), g.phone || '', g.tableNumber || '', g.customNote || '', g.instagram || '', g.slug, g.invitationSent ? 'ya' : '', g.firstOpenedAt ? 'ya' : '', g.lastOpenedAt ? formatDateTime(g.lastOpenedAt) : '', g.isCheckedIn ? 'ya' : '']),
+        ['Nama', 'Kategori', 'Kursi', 'Telepon', 'Instansi', 'Meja', 'Catatan', 'Instagram', 'Kode', 'Terkirim', 'Dibuka', 'Terakhir dibuka', 'Hadir'],
+        ...list.map((g) => [g.name, g.category, String(g.pax), g.phone || '', g.organization || '', g.tableNumber || '', g.customNote || '', g.instagram || '', g.slug, g.invitationSent ? 'ya' : '', g.firstOpenedAt ? 'ya' : '', g.lastOpenedAt ? formatDateTime(g.lastOpenedAt) : '', g.isCheckedIn ? 'ya' : '']),
       ];
       const url = URL.createObjectURL(buildXlsx(rows, 'Tamu', [26, 14, 8, 20, 10, 28, 18, 8, 10, 10, 20, 8]));
       const a = Object.assign(document.createElement('a'), { href: url, download: 'daftar-tamu.xlsx' });
@@ -476,6 +476,7 @@ export const InvitedGuestsPanel: React.FC = () => {
                           <Chip tone="neutral">Diingatkan {g.reminderCount}× · {timeAgo(g.lastRemindedAt)}</Chip>
                         )}
                       </div>
+                      {g.organization && <p className="mt-0.5 text-sm break-words text-ink">{g.organization}</p>}
                       <p className="mt-0.5 text-sm break-words text-ink-soft">
                         {g.category} · {g.pax} kursi{g.tableNumber ? ` · ${g.tableNumber}` : ''}
                         {g.phone ? ` · ${g.phone}` : ''}
