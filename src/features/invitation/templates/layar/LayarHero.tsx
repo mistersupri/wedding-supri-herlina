@@ -3,6 +3,7 @@ import { Pause, Play } from 'lucide-react';
 import { dateParts } from '../../../../lib/format.js';
 import { useInvitation } from '../../InvitationContext.js';
 import { usePhotoPool } from '../shared/kit.js';
+import { PosterVideo } from '../../../../components/PosterVideo.js';
 import { fadeVolume } from '../../../../lib/fadeVolume.js';
 
 interface Slide {
@@ -136,7 +137,7 @@ export const LayarHero: React.FC<{ ready?: boolean }> = ({ ready = true }) => {
         {slides.map((s, i) => (
           <div key={s.key} className={`lp-hero-slide ${i === index ? 'is-on' : ''}`} aria-hidden={i !== index}>
             {s.kind === 'video' ? (
-              <video
+              <PosterVideo
                 ref={(v) => {
                   videos.current[s.key] = v;
                   // Silent until the sound logic above lets it speak (also lets it autoplay).

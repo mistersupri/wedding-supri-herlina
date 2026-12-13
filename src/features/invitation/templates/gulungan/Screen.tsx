@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useInvitation } from '../../InvitationContext.js';
 import { formatLongDate } from '../../../../lib/format.js';
+import { PosterVideo } from '../../../../components/PosterVideo.js';
 import { venuesOf } from '../shared/kit.js';
 
 interface Slide {
@@ -111,7 +112,7 @@ export const Screen: React.FC<{ motion: boolean }> = ({ motion }) => {
         {slides.map((s, i) => (
           <div key={s.key} className={`gk-screen-slide ${i === index ? 'is-on' : ''}`} aria-hidden={i !== index}>
             {s.kind === 'video' ? (
-              <video
+              <PosterVideo
                 ref={(v) => {
                   videos.current[s.key] = v;
                 }}

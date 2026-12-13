@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { PosterVideo } from '../PosterVideo.js';
 import { IconButton } from '../ui/Button.js';
 import { useInvitation } from '../../features/invitation/InvitationContext.js';
 import { dateParts } from '../../lib/format.js';
@@ -33,7 +34,7 @@ export const HeroSection: React.FC = () => {
   return (
     <section id="hero-section" aria-label="Pembuka" className="on-deep relative flex min-h-[92dvh] items-end overflow-hidden">
       {isVideo ? (
-        <video
+        <PosterVideo
           ref={videoRef}
           src={invitation.heroVideoUrl}
           poster={invitation.heroImage}
