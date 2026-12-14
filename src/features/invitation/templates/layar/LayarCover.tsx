@@ -2,9 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { dateParts } from '../../../../lib/format.js';
 import { useInvitation } from '../../InvitationContext.js';
 import { playEnvelopeSound, prepareEnvelopeSound } from './openSound.js';
-import poster from './assets/cover-poster.webp';
-import cornerTl from './assets/corner-tl.webp';
-import cornerBr from './assets/corner-br.webp';
+import { LAYAR_IMAGES } from '../../../../lib/preloadTemplate.js';
+
+const [poster, cornerTl, cornerBr] = LAYAR_IMAGES;
 
 export const COVER_VIDEO = '/media/envelope-opener.webm';
 /** Second of the opening clip at which the flap is up and the inside of the envelope is open to the page. */

@@ -15,10 +15,11 @@ import { LayarHero } from './LayarHero.js';
 import { FallingFlowers } from './FallingFlowers.js';
 import type { GiftAccount } from '@shared/types';
 import swagTop from './assets/swag-top.webp';
-import cornerTl from './assets/corner-tl.webp';
 import swagBottom from './assets/swag-bottom.webp';
 import cornerLeft from './assets/corner-left.webp';
-import cornerBr from './assets/corner-br.webp';
+import { LAYAR_IMAGES } from '../../../../lib/preloadTemplate.js';
+
+const [, cornerTl, cornerBr] = LAYAR_IMAGES;
 import sprigB from './assets/sprig-b.webp';
 import rings from './assets/rings.webp';
 import bouquet from './assets/bouquet.webp';

@@ -16,6 +16,21 @@
     <meta property="og:title" content="Undangan Pernikahan" />
     <meta property="og:description" content="Dengan hormat, kami mengundang Bapak/Ibu/Saudara/i untuk hadir di hari pernikahan kami." />
     <meta property="og:type" content="website" />
+    <script>
+      // A returning guest of the Layar template: start fetching the closed envelope now, before the app and the invitation data arrive.
+      try {
+        if (localStorage.getItem('invitation-template') === 'layar') {
+          ['cover-poster', 'corner-tl', 'corner-br'].forEach(function (n, i) {
+            var l = document.createElement('link');
+            l.rel = 'preload';
+            l.as = 'image';
+            l.href = '/media/layar/' + n + '.webp';
+            if (i) l.setAttribute('fetchpriority', 'low');
+            document.head.appendChild(l);
+          });
+        }
+      } catch (e) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
