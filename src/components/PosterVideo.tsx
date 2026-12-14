@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
  * <video> takes; `poster` is the cover photo, `fit` the object-fit of both.
  */
 export const PosterVideo = React.forwardRef<HTMLVideoElement, React.VideoHTMLAttributes<HTMLVideoElement> & { poster?: string }>(
-  ({ poster, className, style, onPlaying, onLoadedData, ...rest }, ref) => {
+  ({ poster, className, style, onPlaying, onLoadedData, onError, ...rest }, ref) => {
     const inner = useRef<HTMLVideoElement | null>(null);
     const [shown, setShown] = useState(false);
 
@@ -33,6 +33,11 @@ export const PosterVideo = React.forwardRef<HTMLVideoElement, React.VideoHTMLAtt
           onPlaying={(e) => {
             setShown(true);
             onPlaying?.(e);
+          }}
+          onError={(e) => {
+            // Broken or blocked video: keep the cover photo up instead of a blank screen.
+            setShown(false);
+            onError?.(e);
           }}
           onLoadedData={(e) => {
             if (!e.currentTarget.paused) setShown(true);
