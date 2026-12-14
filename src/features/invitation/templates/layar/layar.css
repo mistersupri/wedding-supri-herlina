@@ -1284,8 +1284,8 @@ input.lp-code {
   opacity: 0;
   transition: opacity 0.2s;
 }
-.lp-cover.is-playing .lp-envelope-video,
-.lp-cover.is-fading .lp-envelope-video {
+.lp-cover.is-playing.is-clip .lp-envelope-video,
+.lp-cover.is-fading.is-clip .lp-envelope-video {
   opacity: 1;
 }
 .lp-cover-text {

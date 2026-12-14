@@ -11,6 +11,8 @@ export const COVER_VIDEO = '/media/envelope-opener.webm';
 const LETTER_AT = 1.8;
 /** Longest we wait for the clip to get that far before opening anyway. */
 const LETTER_TIMEOUT = 3500;
+/** If the clip has not even started this long after the tap (slow phone or line), skip it and open on the cover photo. */
+const START_TIMEOUT = 2500;
 /** How long the page takes to slide down into the opened envelope. */
 const LETTER_MS = 1400;
 /** How long the envelope then takes to slide away down the screen. */
@@ -33,6 +35,9 @@ export const LayarCover: React.FC<{ onLetter?: () => void; onDrop?: () => void; 
   const [src, setSrc] = useState<string>();
   const videoRef = useRef<HTMLVideoElement>(null);
   const revealed = useRef(false);
+  const timers = useRef<number[]>([]);
+  /** True once the clip is really showing frames; until then the cover photo stays in its place. */
+  const [clipOn, setClipOn] = useState(false);
 
   // The clip is fetched as a whole file (not streamed with Range requests) so the service worker can keep it for offline.
   useEffect(() => {
@@ -96,12 +101,13 @@ export const LayarCover: React.FC<{ onLetter?: () => void; onDrop?: () => void; 
     setPhase('playing');
     v.currentTime = 0;
     v.play().catch(() => reveal(QUICK_LETTER_MS));
-    window.setTimeout(() => reveal(), LETTER_TIMEOUT);
+    // The clip's own clock starts at its first frame; if it never gets there, the photo opens by itself.
+    timers.current.push(window.setTimeout(() => reveal(QUICK_LETTER_MS), START_TIMEOUT));
   };
 
   if (phase === 'gone') return null;
   const d = dateParts(invitation.weddingDate);
-  const stage = `lp-cover is-${phase} ${phase === 'letter' || phase === 'drop' ? 'is-fading' : ''}`;
+  const stage = `lp-cover is-${phase} ${clipOn ? 'is-clip' : ''} ${phase === 'letter' || phase === 'drop' ? 'is-fading' : ''}`;
   return (
     <div className={stage} style={{ '--drop': `${DROP_MS}ms` } as React.CSSProperties} role="dialog" aria-modal="true" aria-label="Sampul undangan">
       <img className="lp-cover-corner lp-cover-corner-tl" src={cornerTl} alt="" aria-hidden="true" />
@@ -131,6 +137,11 @@ export const LayarCover: React.FC<{ onLetter?: () => void; onDrop?: () => void; 
           muted
           playsInline
           preload="auto"
+          onPlaying={() => {
+            setClipOn(true);
+            timers.current.forEach(clearTimeout);
+            timers.current = [window.setTimeout(() => reveal(), LETTER_TIMEOUT)];
+          }}
           onTimeUpdate={(e) => e.currentTarget.currentTime >= LETTER_AT && reveal()}
           onEnded={() => reveal()}
           onError={() => reveal(QUICK_LETTER_MS)}
