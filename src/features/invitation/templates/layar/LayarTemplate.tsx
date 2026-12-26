@@ -237,13 +237,15 @@ const FilmStrip: React.FC = () => {
   return (
     <section ref={ref} className="lp-filmwrap" aria-hidden="true">
       <div className="lp-film">
-        <span className="lp-holes" />
         <div className="lp-film-track">
-          {frames.map((src, i) => (
-            <img key={i} src={src} alt="" loading="lazy" referrerPolicy="no-referrer" />
-          ))}
+          <span className="lp-holes" />
+          <div className="lp-film-frames">
+            {frames.map((src, i) => (
+              <img key={i} src={src} alt="" decoding="async" referrerPolicy="no-referrer" />
+            ))}
+          </div>
+          <span className="lp-holes" />
         </div>
-        <span className="lp-holes" />
       </div>
     </section>
   );
@@ -363,9 +365,9 @@ const Countdown: React.FC = () => {
           <img className="lp-orchid lp-orchid-r" src={orchidB} alt="" aria-hidden="true" loading="lazy" />
         </>
       )}
-      <h2 className="lp-save" data-anim="rise">
-        <span className="lp-save-a">Save</span>
-        <span className="lp-save-the">the</span>
+      <div className="lp-count-stage">
+      <h2 className="lp-save">
+        <span className="lp-save-a">Save the</span>
         <span className="lp-save-b">Date</span>
       </h2>
       <div className="lp-count-row">
@@ -378,6 +380,7 @@ const Countdown: React.FC = () => {
             <small>{l}</small>
           </div>
         ))}
+      </div>
       </div>
       <span className="lp-hrule" data-anim="draw-x" aria-hidden="true" />
       <a className="lp-btn-pill lp-btn-light" href={googleCalendarUrl(invitation)} target="_blank" rel="noreferrer" data-anim="rise">
@@ -698,22 +701,8 @@ const Wishes: React.FC = () => {
 
 /** Closing credits on cream paper: the lines rise one after another when the footer comes into view. */
 const Credits: React.FC = () => {
-  const { invitation: inv, displayName, guest } = useInvitation();
-  const people = (s: string) =>
-    s
-      .replace(/^\s*(putra|putri)\b.*?\bdari\s+/i, '')
-      .split(/\s+&\s+|\n/)
-      .map((x) => x.trim())
-      .filter(Boolean);
-  const venues = guest ? [...new Set(inv.events.map((e) => e.venueName).filter(Boolean))] : [];
-  const rows: [string, string[]][] = [
-    ['Dibintangi oleh', [inv.groomName, inv.brideName]],
-    ['Orang tua mempelai pria', people(inv.groomParents)],
-    ['Orang tua mempelai wanita', people(inv.brideParents)],
-    ...(venues.length ? ([['Lokasi', venues]] as [string, string[]][]) : []),
-    ...(inv.musicTitle ? ([['Musik pengiring', [inv.musicTitle]]] as [string, string[]][]) : []),
-    ['Tamu kehormatan', [displayName]],
-  ];
+  const { invitation: inv } = useInvitation();
+  const rows: [string, string[]][] = [];
   const step = (i: number) => ({ '--d': `${i * 0.28}s` }) as React.CSSProperties;
   return (
     <footer className="lp-footer" aria-label="Penutup">

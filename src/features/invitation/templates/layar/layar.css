@@ -486,17 +486,24 @@
   display: block;
   height: 7px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='7'%3E%3Crect width='16' height='7' rx='1.5' fill='%23f1e6d6'/%3E%3C/svg%3E") 0 0 / 34px 7px repeat-x;
-  background-position-x: calc(var(--p, 0.5) * -34px * 30);
 }
+/* holes and pictures sit in one track and move together, by transform only */
 .lp-film-track {
   display: flex;
-  gap: 8px;
-  padding: 6px 8px;
+  flex-direction: column;
+  gap: 6px;
   width: max-content;
-  transform: translate3d(calc(var(--p, 0.5) * -110vw), 0, 0);
+  transform: translate3d(calc(var(--p, 0.5) * -55vw), 0, 0);
+  transition: transform 0.18s linear;
   will-change: transform;
+  backface-visibility: hidden;
 }
-.lp-film-track img {
+.lp-film-frames {
+  display: flex;
+  gap: 8px;
+  padding: 0 8px;
+}
+.lp-film-frames img {
   flex: none;
   width: clamp(150px, 22vw, 320px);
   height: clamp(110px, 17vw, 250px);
@@ -2811,4 +2818,106 @@ input.lp-code {
 }
 .lp .lp-map {
   margin-top: 28px;
+}
+
+/* Save the Date sits behind the dials at half strength, so the section stays short */
+.lp .lp-count {
+  padding: 56px 24px 64px;
+  gap: 24px;
+}
+.lp .lp-count-stage {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 170px;
+}
+.lp .lp-count-stage .lp-save {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(380px, 94%);
+  margin: 0;
+  z-index: 0;
+  opacity: 0.5;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-7deg);
+}
+.lp .lp-count-stage .lp-count-row {
+  position: relative;
+  z-index: 1;
+}
+.lp .lp-count-stage .lp-save-a,
+.lp .lp-count-stage .lp-save-b {
+  font-size: clamp(64px, 19vw, 104px);
+}
+.lp .lp-count-stage {
+  min-height: 210px;
+}
+.lp .lp-count-stage .lp-save {
+  width: min(400px, 100%);
+}
+.lp .lp-count-stage .lp-save-a,
+.lp .lp-count-stage .lp-save-b {
+  font-size: clamp(84px, 25vw, 124px);
+}
+.lp .lp-count-stage .lp-save-the {
+  display: none;
+}
+.lp .lp-count-stage {
+  min-height: 230px;
+}
+.lp .lp-count-stage .lp-save-a,
+.lp .lp-count-stage .lp-save-b {
+  font-size: clamp(96px, 29vw, 140px);
+}
+.lp .lp-count-stage .lp-save {
+  width: min(430px, 108%);
+}
+.lp .lp-count-stage .lp-count-dial {
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.lp .lp-count-stage .lp-save {
+  width: min(400px, 96%);
+  transform: translate(-50%, -50%) rotate(-6deg);
+}
+.lp .lp-count-stage .lp-save-a,
+.lp .lp-count-stage .lp-save-b {
+  font-size: clamp(88px, 25vw, 130px);
+}
+
+/* Save the / Date: the first line across the top of the dials, Date lower right, more opaque */
+.lp .lp-count-stage {
+  min-height: 250px;
+}
+.lp .lp-count-stage .lp-save {
+  display: flex;
+  flex-direction: column;
+  width: min(380px, 96%);
+  opacity: 0.85;
+  transform: translate(-50%, -50%) rotate(-6deg);
+}
+.lp .lp-count-stage .lp-save-a {
+  align-self: flex-start;
+  margin: 0 0 0 2%;
+  font-size: clamp(66px, 20vw, 100px);
+  line-height: 0.85;
+}
+.lp .lp-count-stage .lp-save-b {
+  align-self: flex-end;
+  margin: 0.05em 2% 0 0;
+  font-size: clamp(92px, 28vw, 140px);
+  line-height: 0.8;
+}
+.lp .lp-count-stage {
+  min-height: 270px;
+}
+.lp .lp-count-stage .lp-save-b {
+  margin-top: 34px;
+}
+.lp .lp-count-stage .lp-save {
+  width: min(400px, 98%);
 }
