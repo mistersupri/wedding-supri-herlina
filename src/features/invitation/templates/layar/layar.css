@@ -10,7 +10,7 @@
 @import '@fontsource/eb-garamond/latin-400-italic.css';
 @import '@fontsource/great-vibes/latin-400.css';
 @import '@fontsource/water-brush/latin-400.css';
-@import '@fontsource/reenie-beanie/latin-400.css';
+@import '@fontsource/gaegu/latin-700.css';
 @import '@fontsource/playfair-display/latin-400.css';
 @import '@fontsource/playfair-display/latin-500.css';
 
@@ -2801,7 +2801,7 @@ input.lp-code {
   max-width: 14ch;
   margin: 0 auto 36px;
   text-align: center;
-  font: 400 clamp(40px, 12vw, 64px) / 1.05 'Reenie Beanie', var(--script);
+  font: 700 clamp(38px, 11vw, 60px) / 1.1 'Gaegu', var(--script);
   color: #4a4038;
   letter-spacing: 0.01em;
   transform: skewX(-30deg);
