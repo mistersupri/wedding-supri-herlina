@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarPlus, Camera, Check, Lock, MapPin, QrCode, Volume2, VolumeX, X } from 'lucide-react';
+import { CalendarPlus, Camera, Check, MapPin, QrCode, Volume2, VolumeX, X } from 'lucide-react';
 import { useInvitation } from '../../InvitationContext.js';
 import { useGuestbook } from '../../hooks/useGuestbook.js';
 import { useCountdown } from '../../../../hooks/useCountdown.js';
@@ -13,7 +13,7 @@ import { TemplateRsvp } from '../shared/TemplateRsvp.js';
 import { LayarCover } from './LayarCover.js';
 import { LayarHero } from './LayarHero.js';
 import { FallingFlowers } from './FallingFlowers.js';
-import type { GiftAccount } from '@shared/types';
+import type { GiftAccount, WeddingEvent } from '@shared/types';
 import swagTop from './assets/swag-top.webp';
 import swagBottom from './assets/swag-bottom.webp';
 import cornerLeft from './assets/corner-left.webp';
@@ -21,6 +21,9 @@ import { LAYAR_IMAGES } from '../../../../lib/preloadTemplate.js';
 
 const [, cornerTl, cornerBr] = LAYAR_IMAGES;
 import sprigB from './assets/sprig-b.webp';
+import sprigD from './assets/sprig-d.webp';
+import orchidA from './assets/orchid-1.webp';
+import orchidB from './assets/orchid-5.webp';
 import rings from './assets/rings.webp';
 import bouquet from './assets/bouquet.webp';
 import garland from './assets/garland.webp';
@@ -32,8 +35,8 @@ const NAV = [
   { id: 'top', label: 'Home' },
   { id: 'kisah', label: 'Kisah Kami' },
   { id: 'acara', label: 'Acara' },
-  { id: 'galeri', label: 'Galeri' },
   { id: 'rsvp', label: 'RSVP' },
+  { id: 'galeri', label: 'Galeri' },
 ];
 
 /** Rises into place as it scrolls into view (see useScrollAnimations); `repeat` is accepted for older call sites and always applies. */
@@ -150,7 +153,8 @@ function useScrollAnimations(ref: React.RefObject<HTMLElement | null>, enabled: 
 const Nav: React.FC = () => {
   const { invitation, music, guest, showPass, photoMomentsHref } = useInvitation();
   const heroHasVideo = invitation.heroMediaType === 'VIDEO' && Boolean(invitation.heroVideoUrl);
-  const active = useActiveSection(NAV.slice(1).map((n) => n.id));
+  const links = NAV.filter((n) => n.id !== 'rsvp' || guest);
+  const active = useActiveSection(links.slice(1).map((n) => n.id));
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
     const on = () => setStuck(window.scrollY > 40);
@@ -164,7 +168,7 @@ const Nav: React.FC = () => {
         {invitation.groomShortName} <em>&amp;</em> {invitation.brideShortName}
       </a>
       <ul className="lp-nav-links">
-        {NAV.map((n) => (
+        {links.map((n) => (
           <li key={n.id}>
             <a href={`#${n.id}`} aria-current={active === n.id ? 'true' : undefined} onClick={(e) => (e.preventDefault(), scrollToId(n.id))}>
               {n.label}
@@ -206,7 +210,7 @@ const Nav: React.FC = () => {
 const Greeting: React.FC = () => {
   const { invitation: inv } = useInvitation();
   return (
-  <section id="salam" className="lp-salam">
+  <section id="salam" className="lp-salam lp-tone-paper">
     <img className="lp-corner-tl" src={cornerTl} alt="" aria-hidden="true" />
     <div>
       <Ornament />
@@ -225,7 +229,7 @@ const Quote: React.FC = () => {
   const { invitation: inv } = useInvitation();
   if (!inv.quoteText) return null;
   return (
-    <section className="lp-quote">
+    <section className="lp-quote lp-tone-paper">
       <div className="lp-quote-in">
         <span className="lp-vrule" data-anim="draw-y" aria-hidden="true" />
         <blockquote>
@@ -277,7 +281,9 @@ const Story: React.FC = () => {
   const { invitation: inv } = useInvitation();
   const stories = inv.loveStories;
   return (
-    <section id="kisah" className="lp-story" aria-label="Kisah kami">
+    <section id="kisah" className="lp-story lp-tone-paper" aria-label="Kisah kami">
+      <p className="lp-mark" aria-hidden="true">Our Story</p>
+      <img className="lp-story-sprig" src={sprigD} alt="" aria-hidden="true" loading="lazy" />
       {stories.length ? (
         <ol className="lp-story-grid">
           {stories.map((s) => (
@@ -308,7 +314,8 @@ const Couple: React.FC = () => {
     { full: inv.brideName, parents: inv.brideParents, photo: inv.bridePhoto, ig: inv.brideInstagram, tilt: 2.5 },
   ];
   return (
-    <section className="lp-couple-sec" aria-labelledby="mempelai-title">
+    <section className="lp-couple-sec lp-tone-sand" aria-labelledby="mempelai-title">
+      <p className="lp-mark" aria-hidden="true">{inv.groomShortName} &amp; {inv.brideShortName}</p>
       <div className="lp-swag-head">
         <img className="lp-swag" data-anim="drop" src={swagTop} alt="" aria-hidden="true" loading="lazy" />
         <h2 id="mempelai-title" className="lp-h2" data-anim="track">
@@ -364,7 +371,10 @@ const Countdown: React.FC = () => {
     [left.seconds, 'Detik'],
   ];
   return (
-    <section className="lp-count" aria-label="Hitung mundur">
+    <section className="lp-count lp-dark" aria-label="Hitung mundur">
+      <img className="lp-orchid lp-orchid-l" src={orchidA} alt="" aria-hidden="true" loading="lazy" />
+      <img className="lp-orchid lp-orchid-r" src={orchidB} alt="" aria-hidden="true" loading="lazy" />
+      <p className="lp-mark" aria-hidden="true">Remaining</p>
       <span className="lp-hrule" data-anim="draw-x" aria-hidden="true" />
       <div className="lp-count-row">
         <p className="lp-sr" role="timer">
@@ -378,52 +388,86 @@ const Countdown: React.FC = () => {
         ))}
       </div>
       <span className="lp-hrule" data-anim="draw-x" aria-hidden="true" />
+      <a className="lp-btn-pill lp-btn-light" href={googleCalendarUrl(invitation)} target="_blank" rel="noreferrer" data-anim="rise">
+        <CalendarPlus size={16} aria-hidden="true" /> Simpan Tanggal
+      </a>
     </section>
   );
 };
 
+/** Two or more events on the same day at the same place are one gathering: shown as one block, side by side. */
+const sameGathering = (events: WeddingEvent[]) =>
+  events.length > 1 &&
+  events.every((e) => e.date === events[0].date && e.venueName.trim().toLowerCase() === events[0].venueName.trim().toLowerCase() && (e.address || '').trim() === (events[0].address || '').trim());
+
+const eventIcon = (e: WeddingEvent) => (/resepsi/i.test(e.title) ? bouquet : rings);
+
+const Venue: React.FC<{ event: WeddingEvent }> = ({ event: e }) => (
+  <p className="lp-event-venue">
+    {e.venueName}
+    {e.address && <small>{e.address}</small>}
+  </p>
+);
+
 const Events: React.FC = () => {
   const { invitation: inv, guest } = useInvitation();
   const d = dateParts(inv.weddingDate);
+  const joined = sameGathering(inv.events);
+  const first = inv.events[0];
   return (
-    <section id="acara" className="lp-events" aria-labelledby="acara-title">
+    <section id="acara" className="lp-events lp-tone-earth" aria-labelledby="acara-title">
+      <img className="lp-corner-fl lp-corner-fl-l" src={cornerLeft} alt="" aria-hidden="true" loading="lazy" />
+      <img className="lp-corner-fl lp-corner-fl-r" src={cornerLeft} alt="" aria-hidden="true" loading="lazy" />
       <h2 id="acara-title" className="lp-sr">
         Acara
       </h2>
-      <div className="lp-events-row">
-        <Reveal repeat className="lp-bigdate">
-          <b data-anim="pop">{Number(d.day)}</b>
-          <p>
-            <span aria-hidden="true" />
-            {d.monthName.toUpperCase()} {d.year}
-          </p>
-        </Reveal>
-        {inv.events.map((e, i) => (
-          <Reveal repeat key={e.id} className="lp-event" delay={i * 0.08}>
-            <img className={`lp-event-rings ${/resepsi/i.test(e.title) ? 'is-bouquet' : ''}`} data-anim="pop" src={/resepsi/i.test(e.title) ? bouquet : rings} alt="" aria-hidden="true" loading="lazy" />
-            <h3>{e.title}</h3>
-            <p className="lp-event-time">Pukul {timeRange(e)}</p>
-            {e.date && <p className="lp-event-date">{e.date}</p>}
-            {guest ? (
-              <p className="lp-event-venue">
-                {e.venueName}
-                {e.address && <small>{e.address}</small>}
-              </p>
-            ) : (
-              <p className="lp-event-venue is-locked">
-                <Lock size={14} aria-hidden="true" /> Lokasi dibuka dengan kode undangan
-              </p>
-            )}
-            {e.dressCode && <p className="lp-event-note">Busana: {e.dressCode}</p>}
-            {e.notes && <p className="lp-event-note">{e.notes}</p>}
+      <Reveal repeat className="lp-bigdate">
+        <b data-anim="pop">{Number(d.day)}</b>
+        <p>
+          <span aria-hidden="true" />
+          {d.monthName.toUpperCase()} {d.year}
+        </p>
+      </Reveal>
+      {joined ? (
+        <>
+          <Reveal repeat className="lp-joined">
+            {inv.events.map((e, i) => (
+              <React.Fragment key={e.id}>
+                {i === 1 && inv.events.length === 2 && (
+                  <img className="lp-joined-logo" data-anim="pop" src={rings} alt="" aria-hidden="true" loading="lazy" />
+                )}
+                <div className="lp-joined-col">
+                  <h3>{e.title}</h3>
+                  <p className="lp-event-time">Pukul {timeRange(e)}</p>
+                  {e.dressCode && <p className="lp-event-note">Busana: {e.dressCode}</p>}
+                  {e.notes && <p className="lp-event-note">{e.notes}</p>}
+                </div>
+              </React.Fragment>
+            ))}
           </Reveal>
-        ))}
-      </div>
-      <div className="lp-center">
-        <a className="lp-btn-pill" href={googleCalendarUrl(inv)} target="_blank" rel="noreferrer">
-          <CalendarPlus size={16} aria-hidden="true" /> Simpan ke Google Calendar
-        </a>
-      </div>
+          {first.date && <p className="lp-event-date">{first.date}</p>}
+          {guest && (
+            <Reveal repeat className="lp-joined-venue">
+              <Venue event={first} />
+            </Reveal>
+          )}
+        </>
+      ) : (
+        <div className="lp-events-row">
+          {inv.events.map((e, i) => (
+            <Reveal repeat key={e.id} className="lp-event" delay={i * 0.08}>
+              <img className={`lp-event-rings ${/resepsi/i.test(e.title) ? 'is-bouquet' : ''}`} data-anim="pop" src={eventIcon(e)} alt="" aria-hidden="true" loading="lazy" />
+              <h3>{e.title}</h3>
+              <p className="lp-event-time">Pukul {timeRange(e)}</p>
+              {e.date && <p className="lp-event-date">{e.date}</p>}
+              {guest && <Venue event={e} />}
+              {e.dressCode && <p className="lp-event-note">Busana: {e.dressCode}</p>}
+              {e.notes && <p className="lp-event-note">{e.notes}</p>}
+            </Reveal>
+          ))}
+        </div>
+      )}
+      {guest && <MapSection />}
     </section>
   );
 };
@@ -448,31 +492,25 @@ const MapSection: React.FC = () => {
   const { invitation: inv, guest } = useInvitation();
   const online = useOnline();
   const event = inv.events.find((e) => e.mapsEmbedUrl) || inv.events[0];
-  if (!event) return null;
+  if (!event || !guest) return null;
   return (
-    <section className="lp-map" aria-label="Lokasi acara">
+    <div className="lp-map" aria-label="Lokasi acara">
       <div className="lp-map-box">
-        {guest && event.mapsEmbedUrl && online ? (
+        {event.mapsEmbedUrl && online ? (
           <iframe title={`Peta ${event.venueName}`} src={event.mapsEmbedUrl} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
         ) : (
           <span className="lp-map-ph">
             <MapPin size={34} aria-hidden="true" />
-            {guest ? (online ? event.venueName : `${event.venueName} · peta tampil saat ada internet`) : 'Peta dibuka dengan kode undangan'}
+            {online ? event.venueName : `${event.venueName} · peta tampil saat ada internet`}
           </span>
         )}
       </div>
-      {guest ? (
-        event.mapsUrl && (
-          <a className="lp-btn-pill" href={event.mapsUrl} target="_blank" rel="noreferrer">
-            <MapPin size={16} aria-hidden="true" /> Buka Google Maps
-          </a>
-        )
-      ) : (
-        <a className="lp-btn-pill" href="#buka-undangan" onClick={(e) => (e.preventDefault(), scrollToId('rsvp'))}>
-          Masukkan kode undangan
+      {event.mapsUrl && (
+        <a className="lp-btn-pill" href={event.mapsUrl} target="_blank" rel="noreferrer">
+          <MapPin size={16} aria-hidden="true" /> Buka Google Maps
         </a>
       )}
-    </section>
+    </div>
   );
 };
 
@@ -490,7 +528,7 @@ const Gallery: React.FC = () => {
   if (!items.length) return null;
   const shown = all ? items : items.slice(0, 8);
   return (
-    <section id="galeri" className="lp-gallery" aria-labelledby="galeri-title">
+    <section id="galeri" className="lp-gallery lp-tone-paper" aria-labelledby="galeri-title">
       <GalleryRibbon items={items} />
       <img className="lp-garland" data-anim="pop" src={garland} alt="" aria-hidden="true" loading="lazy" />
       <h2 id="galeri-title" className="lp-h2" data-anim="track">
@@ -578,8 +616,10 @@ const Gifts: React.FC = () => {
 
 const Rsvp: React.FC = () => {
   const { guest, invitation: inv } = useInvitation();
+  if (!guest) return null;
   return (
-    <section id="rsvp" className="lp-rsvp" aria-labelledby="rsvp-title">
+    <section id="rsvp" className="lp-rsvp lp-dark" aria-labelledby="rsvp-title">
+      <img className="lp-orchid lp-orchid-l" src={orchidB} alt="" aria-hidden="true" loading="lazy" />
       {guest && inv.giftInfo.length > 0 && (
         <div className="lp-info-card" data-anim="rise">
           <Gifts />
@@ -587,7 +627,7 @@ const Rsvp: React.FC = () => {
       )}
       <div className="lp-rsvp-card" data-anim="rise">
         <h2 id="rsvp-title" className="lp-card-main" data-anim="track">
-          {guest ? 'Konfirmasi Kehadiran' : 'Buka Undangan'}
+          Konfirmasi Kehadiran
         </h2>
         <Ornament />
         <TemplateRsvp prefix="lp" submitLabel="Kirim RSVP" confettiColors={['#A8835A', '#3B2E25', '#F4EBDF']} />
@@ -608,7 +648,8 @@ const Wishes: React.FC = () => {
   const [limit, setLimit] = useState(5);
   const mono = `${inv.groomShortName.charAt(0)}&${inv.brideShortName.charAt(0)}`.toUpperCase();
   return (
-    <section className="lp-wishes" aria-labelledby="ucapan-title">
+    <section className="lp-wishes lp-dark lp-dark-2" aria-labelledby="ucapan-title">
+      <img className="lp-orchid lp-orchid-r" src={orchidA} alt="" aria-hidden="true" loading="lazy" />
       <h2 id="ucapan-title" className="lp-h2 lp-h2-sm" data-anim="track">
         Buku Tamu
       </h2>
@@ -748,15 +789,14 @@ const LayarTemplate: React.FC = () => {
             <LayarHero ready={stage === 'done'} />
             <Greeting />
             <Quote />
-            <FilmStrip />
-            <Story />
             <Couple />
             <Countdown />
+            <Story />
+            <FilmStrip />
             <Events />
-            <MapSection />
-            <Gallery />
             <Rsvp />
             <Wishes />
+            <Gallery />
           </main>
           <Credits />
         </>
