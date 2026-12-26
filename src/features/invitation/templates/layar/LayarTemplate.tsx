@@ -14,7 +14,6 @@ import { LayarCover } from './LayarCover.js';
 import { LayarHero } from './LayarHero.js';
 import { FallingFlowers } from './FallingFlowers.js';
 import type { GiftAccount, WeddingEvent } from '@shared/types';
-import swagTop from './assets/swag-top.webp';
 import swagBottom from './assets/swag-bottom.webp';
 import cornerLeft from './assets/corner-left.webp';
 import { LAYAR_IMAGES } from '../../../../lib/preloadTemplate.js';
@@ -299,7 +298,6 @@ const Couple: React.FC = () => {
   return (
     <section className="lp-couple-sec lp-tone-sand" aria-labelledby="mempelai-title">
       <div className="lp-swag-head">
-        <img className="lp-swag" data-anim="drop" src={swagTop} alt="" aria-hidden="true" loading="lazy" />
         <h2 id="mempelai-title" className="lp-h2" data-anim="track">
           Bride &amp; Groom
         </h2>

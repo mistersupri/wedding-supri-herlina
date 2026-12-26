@@ -2650,3 +2650,17 @@ input.lp-code {
 .lp .lp-story-sprig-r {
   right: -46px;
 }
+
+/* Bride & Groom: a large, soft script word, like the old watermark but as the real heading */
+.lp .lp-couple-sec .lp-h2 {
+  font: 400 clamp(56px, 17vw, 190px) / 1.05 var(--script);
+  color: rgba(168, 131, 90, 0.42);
+  margin: 0;
+  white-space: nowrap;
+}
+.lp .lp-couple-sec {
+  padding-top: 40px;
+}
+.lp .lp-couple-sec .lp-couple {
+  margin-top: 28px;
+}
