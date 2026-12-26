@@ -2664,3 +2664,26 @@ input.lp-code {
 .lp .lp-couple-sec .lp-couple {
   margin-top: 28px;
 }
+
+/* Bride on the left, & in the middle, Groom on the right: stepping down the page */
+.lp .lp-couple-sec .lp-h2 {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  white-space: nowrap;
+  font-size: clamp(64px, 20vw, 150px);
+  line-height: 0.9;
+}
+.lp .lp-bg-bride {
+  align-self: flex-start;
+}
+.lp .lp-bg-and {
+  align-self: center;
+  font-size: 0.62em;
+  color: var(--gold);
+  line-height: 1;
+}
+.lp .lp-bg-groom {
+  align-self: flex-end;
+}

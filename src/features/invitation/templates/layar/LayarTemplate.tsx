@@ -299,7 +299,11 @@ const Couple: React.FC = () => {
     <section className="lp-couple-sec lp-tone-sand" aria-labelledby="mempelai-title">
       <div className="lp-swag-head">
         <h2 id="mempelai-title" className="lp-h2" data-anim="track">
-          Bride &amp; Groom
+          <span className="lp-bg-bride">Bride</span>
+          <span className="lp-bg-and" aria-hidden="true">
+            &amp;
+          </span>
+          <span className="lp-bg-groom">Groom</span>
         </h2>
         <Ornament />
       </div>
