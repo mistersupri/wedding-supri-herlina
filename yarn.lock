@@ -482,6 +482,11 @@
   resolved "https://registry.yarnpkg.com/@fontsource/great-vibes/-/great-vibes-5.3.0.tgz#69fb0749c7ccc6a11c7364d1a9193aee7ba890f5"
   integrity sha512-1w60cXzXnC9V4y943po8044O1mqRQBiTTK75h7OpZE+1VQtx+KlAAzoIyEE5KNzu05gUpxaCQg7cbL7ITSwegQ==
 
+"@fontsource/hurricane@^6.0.0":
+  version "6.0.0"
+  resolved "https://registry.yarnpkg.com/@fontsource/hurricane/-/hurricane-6.0.0.tgz#9f20abaffa4c5b4f49dc6d66f15aa71183552252"
+  integrity sha512-7caxoBorwgOnXmbTmz6Lh5TIhAB1xRsvdXsF4QGSuMjW1P1UzD5mw/lX29lcB+FFWfAMF4WEIOTypQr/8MFbVQ==
+
 "@fontsource/playfair-display@^5.3.0":
   version "5.3.0"
   resolved "https://registry.yarnpkg.com/@fontsource/playfair-display/-/playfair-display-5.3.0.tgz#9861f70ae44f2f5899b5a907b127969f18714701"
