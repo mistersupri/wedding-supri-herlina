@@ -24,7 +24,6 @@ import orchidA from './assets/orchid-1.webp';
 import orchidB from './assets/orchid-5.webp';
 import rings from './assets/rings.webp';
 import bouquet from './assets/bouquet.webp';
-import garland from './assets/garland.webp';
 import divider from './assets/divider.webp';
 import { GalleryRibbon } from './GalleryRibbon.js';
 import './layar.css';
@@ -484,44 +483,15 @@ const Events: React.FC = () => {
   );
 };
 
-/** True while the browser has a connection. */
-function useOnline() {
-  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
-  useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener('online', on);
-    window.addEventListener('offline', off);
-    return () => {
-      window.removeEventListener('online', on);
-      window.removeEventListener('offline', off);
-    };
-  }, []);
-  return online;
-}
-
 const MapSection: React.FC = () => {
   const { invitation: inv, guest } = useInvitation();
-  const online = useOnline();
-  const event = inv.events.find((e) => e.mapsEmbedUrl) || inv.events[0];
-  if (!event || !guest) return null;
+  const event = inv.events.find((e) => e.mapsUrl) || inv.events[0];
+  if (!event || !guest || !event.mapsUrl) return null;
   return (
     <div className="lp-map" aria-label="Lokasi acara">
-      <div className="lp-map-box">
-        {event.mapsEmbedUrl && online ? (
-          <iframe title={`Peta ${event.venueName}`} src={event.mapsEmbedUrl} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
-        ) : (
-          <span className="lp-map-ph">
-            <MapPin size={34} aria-hidden="true" />
-            {online ? event.venueName : `${event.venueName} · peta tampil saat ada internet`}
-          </span>
-        )}
-      </div>
-      {event.mapsUrl && (
-        <a className="lp-btn-pill" href={event.mapsUrl} target="_blank" rel="noreferrer">
-          <MapPin size={16} aria-hidden="true" /> Buka Google Maps
-        </a>
-      )}
+      <a className="lp-btn-pill" href={event.mapsUrl} target="_blank" rel="noreferrer">
+        <MapPin size={16} aria-hidden="true" /> Buka Google Maps
+      </a>
     </div>
   );
 };
@@ -542,13 +512,9 @@ const Gallery: React.FC = () => {
   return (
     <section id="galeri" className="lp-gallery lp-tone-paper" aria-labelledby="galeri-title">
       <GalleryRibbon items={items} />
-      <img className="lp-garland" data-anim="pop" src={garland} alt="" aria-hidden="true" loading="lazy" />
-      <h2 id="galeri-title" className="lp-h2" data-anim="track">
-        Galeri
+      <h2 id="galeri-title" className="lp-gal-title" data-anim="rise">
+        On Leveling Up to &ldquo;we&rdquo; era!
       </h2>
-      <p className="lp-sub" data-anim="rise" style={{ '--d': '0.25s' } as React.CSSProperties}>
-        Kenangan indah di hari yang istimewa
-      </p>
       <ul className="lp-polaroids">
         {shown.map((p, i) => (
           <li

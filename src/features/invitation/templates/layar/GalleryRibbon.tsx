@@ -31,7 +31,7 @@ export function buildFilm(w: number, h: number, band: number, photos: string[]):
   const frames: Film['frames'] = [];
   let next = 0;
   let sign = -1;
-  for (let cy = pitch * 0.35; cy < h + band; cy += pitch) {
+  for (let cy = pitch * 1.35; cy < h + band; cy += pitch) {
     const dx = Math.cos(lean) * half;
     const dy = Math.sin(lean) * half * sign;
     paths.push([

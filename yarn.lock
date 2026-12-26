@@ -487,6 +487,11 @@
   resolved "https://registry.yarnpkg.com/@fontsource/playfair-display/-/playfair-display-5.3.0.tgz#9861f70ae44f2f5899b5a907b127969f18714701"
   integrity sha512-uJSABalvdWc10fEPppQjQocamT21LEyRfzzWfRfqbkPz+sRv+kKpYDKyluBUskvJREkJTos9epj1WjQROGu99Q==
 
+"@fontsource/reenie-beanie@^6.0.0":
+  version "6.0.0"
+  resolved "https://registry.yarnpkg.com/@fontsource/reenie-beanie/-/reenie-beanie-6.0.0.tgz#5d551fa119f951521673bef45fe999c4c871a82e"
+  integrity sha512-eADRhjCEZ4UI1sTY8eozC1c05xuWy6uB0SnfsRlGemP2eLmYb3BAnXfMTkda284SIRiBMjKn/bxkBpqpQcF+dA==
+
 "@fontsource/water-brush@^6.0.0":
   version "6.0.0"
   resolved "https://registry.yarnpkg.com/@fontsource/water-brush/-/water-brush-6.0.0.tgz#5d44c811f05ab3d7360e858bee7d4f821e761583"
