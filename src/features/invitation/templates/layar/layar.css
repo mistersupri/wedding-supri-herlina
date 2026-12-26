@@ -2457,3 +2457,22 @@ input.lp-code {
   font: 400 18px / 1.7 var(--body);
   color: var(--muted);
 }
+
+/* hero: the line sits as far from the names above it as from the sentence below it */
+.lp .lp-hero-foot::before {
+  display: none;
+}
+.lp .lp-hero-foot {
+  padding-top: 14px;
+}
+@media (min-width: 900px) {
+  .lp .lp-hero-foot {
+    padding-top: 16px;
+  }
+}
+.lp .lp-joined-notes {
+  margin-top: 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 16px;
+}

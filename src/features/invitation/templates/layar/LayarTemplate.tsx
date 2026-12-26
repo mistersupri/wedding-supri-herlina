@@ -400,6 +400,12 @@ const Events: React.FC = () => {
   const d = dateParts(inv.weddingDate);
   const joined = sameGathering(inv.events);
   const first = inv.events[0];
+  // What is the same for every event is said once, below the card; only what differs stays under each title.
+  const same = (key: 'dressCode' | 'notes') => (joined && inv.events.every((e) => (e[key] || '') === (first[key] || '')) ? first[key] || '' : '');
+  const sharedDress = same('dressCode');
+  const sharedNotes = same('notes');
+  // "Jumat, 20 November 2026" -> the weekday goes next to the big date, so the date is not written out a second time.
+  const weekday = joined ? (first.date || '').split(',')[0].trim() : '';
   return (
     <section id="acara" className="lp-events lp-tone-earth" aria-labelledby="acara-title">
       <img className="lp-corner-fl lp-corner-fl-l" src={cornerLeft} alt="" aria-hidden="true" loading="lazy" />
@@ -411,6 +417,7 @@ const Events: React.FC = () => {
         <b data-anim="pop">{Number(d.day)}</b>
         <p>
           <span aria-hidden="true" />
+          {weekday && weekday.length < 12 ? `${weekday.toUpperCase()} · ` : ''}
           {d.monthName.toUpperCase()} {d.year}
         </p>
       </Reveal>
@@ -425,17 +432,22 @@ const Events: React.FC = () => {
                 <div className="lp-joined-col">
                   <h3>{e.title}</h3>
                   <p className="lp-event-time">Pukul {timeRange(e)}</p>
-                  {e.dressCode && <p className="lp-event-note">Busana: {e.dressCode}</p>}
-                  {e.notes && <p className="lp-event-note">{e.notes}</p>}
+                  {!sharedDress && e.dressCode && <p className="lp-event-note">Busana: {e.dressCode}</p>}
+                  {!sharedNotes && e.notes && <p className="lp-event-note">{e.notes}</p>}
                 </div>
               </React.Fragment>
             ))}
           </Reveal>
-          {first.date && <p className="lp-event-date">{first.date}</p>}
           {guest && (
             <Reveal repeat className="lp-joined-venue">
               <Venue event={first} />
             </Reveal>
+          )}
+          {(sharedDress || sharedNotes) && (
+            <div className="lp-joined-notes">
+              {sharedDress && <p>Busana: {sharedDress}</p>}
+              {sharedNotes && <p>{sharedNotes}</p>}
+            </div>
           )}
         </>
       ) : (
