@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BellRing, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, Eye, FileSpreadsheet, FileText, Hash, MessageCircle, MessageSquareText, Pencil, Plus, Search, Send, Tag, Trash2, Undo2, Upload, Users, X } from 'lucide-react';
+import { CheckCheck, Copy, ExternalLink, Eye, FileSpreadsheet, FileText, Hash, MessageCircle, MessageSquareText, Pencil, Plus, Search, Send, SlidersHorizontal, Tag, Trash2, Undo2, Upload, Users, X } from 'lucide-react';
 import { cmsApi, publicApi } from '../../../lib/api.js';
 import { queryKeys } from '../../../lib/queryKeys.js';
 import { coupleNames, formatDateTime, guestInvitationUrl, timeAgo } from '../../../lib/format.js';
@@ -14,6 +14,8 @@ import { InviteQueueModal, InviteTemplateModal, type QueueJob } from './InviteSe
 import { GuestImportModal } from './GuestImportModal.js';
 import { GUEST_CATEGORIES, GuestForm, emptyGuest, guestToInput } from './GuestForm.js';
 import { Button, buttonClass } from '../../ui/Button.js';
+import { Menu } from '../../ui/Menu.js';
+import { Pagination } from '../../ui/Pagination.js';
 import { Field, Input, Select } from '../../ui/Field.js';
 import { ConfirmDialog, Modal } from '../../ui/Modal.js';
 import { Chip, StatusChip } from '../../ui/StatusChip.js';
@@ -32,19 +34,6 @@ async function fetchAllMatching(q: GuestListQuery) {
     if (out.length >= res.total || res.data.length === 0) return out;
   }
 }
-
-/** The three groups of guests who still need a nudge, and which filters list them. */
-const SEGMENTS: {
-  id: 'unopened' | 'openedNoRsvp' | 'noRsvp';
-  label: string;
-  detail: string;
-  kind: MessageKind;
-  filters: Pick<GuestListQuery, 'sent' | 'opened' | 'rsvp'>;
-}[] = [
-  { id: 'unopened', label: 'Belum membuka', detail: 'Sudah dikirimi undangan tetapi belum membukanya.', kind: 'reminderUnopened', filters: { sent: 'SENT', opened: 'UNOPENED', rsvp: 'ALL' } },
-  { id: 'openedNoRsvp', label: 'Membuka, belum RSVP', detail: 'Sudah membaca undangan, belum mengisi kehadiran.', kind: 'reminderRsvp', filters: { sent: 'ALL', opened: 'OPENED', rsvp: 'NOT_REPLIED' } },
-  { id: 'noRsvp', label: 'Belum RSVP', detail: 'Semua yang belum mengisi kehadiran, dibuka atau tidak.', kind: 'reminderRsvp', filters: { sent: 'ALL', opened: 'ALL', rsvp: 'NOT_REPLIED' } },
-];
 
 export const InvitedGuestsPanel: React.FC = () => {
   const client = useQueryClient();
@@ -65,11 +54,11 @@ export const InvitedGuestsPanel: React.FC = () => {
   const [templateOpen, setTemplateOpen] = useState(false);
   const [job, setJob] = useState<QueueJob | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
-  const [templateKind, setTemplateKind] = useState<MessageKind>('invite');
   const [template, setTemplate] = useState(() => loadTemplate('invite'));
   const [toDelete, setToDelete] = useState<InvitedGuest | null>(null);
   const [bulkDelete, setBulkDelete] = useState(false);
   const [bulkEdit, setBulkEdit] = useState<Edit>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const q = useDebounce(search, 300).trim();
 
@@ -143,11 +132,6 @@ export const InvitedGuestsPanel: React.FC = () => {
     onSuccess: refresh,
     onError,
   });
-  const markReminded = useMutation({
-    mutationFn: (id: string) => cmsApi.invitedGuests.bulk([id], { action: 'reminded' }),
-    onSuccess: refresh,
-    onError,
-  });
   const remove = useMutation({
     mutationFn: cmsApi.invitedGuests.remove,
     onSuccess: () => {
@@ -207,31 +191,22 @@ export const InvitedGuestsPanel: React.FC = () => {
       setBusy(false);
     }
   };
-  const openReminderQueue = async (segment: (typeof SEGMENTS)[number]) => {
-    setBusy(true);
-    try {
-      const guests = await fetchAllMatching({ category: 'ALL', attendance: 'ALL', ...segment.filters });
-      setJob({ kind: segment.kind, title: `Kirim pengingat: ${segment.label.toLowerCase()}`, guests });
-      setQueueOpen(true);
-    } catch (e) {
-      onError(e as Error);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const showSegment = (segment: (typeof SEGMENTS)[number]) => {
-    setSearch('');
+  const filterCount = [category !== 'ALL', sent !== 'ALL', opened !== 'ALL', rsvp !== 'ALL', attendance !== 'ALL', sort !== 'NAME'].filter(Boolean).length;
+  const resetFilters = () => {
     setCategory('ALL');
+    setSent('ALL');
+    setOpened('ALL');
+    setRsvp('ALL');
     setAttendance('ALL');
-    setSent(segment.filters.sent ?? 'ALL');
-    setOpened(segment.filters.opened ?? 'ALL');
-    setRsvp(segment.filters.rsvp ?? 'ALL');
-    document.getElementById('guest-list')?.scrollIntoView({ block: 'start' });
+    setSort('NAME');
   };
-  const editTemplate = (kind: MessageKind) => {
-    setTemplateKind(kind);
-    setTemplateOpen(true);
-  };
+  const activeChips: { label: string; clear: () => void }[] = [
+    ...(category !== 'ALL' ? [{ label: category, clear: () => setCategory('ALL') }] : []),
+    ...(sent !== 'ALL' ? [{ label: sent === 'SENT' ? 'Sudah dikirim' : 'Belum dikirim', clear: () => setSent('ALL') }] : []),
+    ...(opened !== 'ALL' ? [{ label: opened === 'OPENED' ? 'Sudah dibuka' : 'Belum dibuka', clear: () => setOpened('ALL') }] : []),
+    ...(rsvp !== 'ALL' ? [{ label: rsvp === 'REPLIED' ? 'Sudah RSVP' : 'Belum RSVP', clear: () => setRsvp('ALL') }] : []),
+    ...(attendance !== 'ALL' ? [{ label: attendance === 'CHECKED_IN' ? 'Sudah hadir' : 'Belum hadir', clear: () => setAttendance('ALL') }] : []),
+  ];
 
   const filtersActive = Boolean(q) || category !== 'ALL' || sent !== 'ALL' || opened !== 'ALL' || rsvp !== 'ALL' || attendance !== 'ALL';
 
@@ -257,44 +232,9 @@ export const InvitedGuestsPanel: React.FC = () => {
         </div>
       )}
 
-      {result && (
-        <section aria-labelledby="reminder-title" className="mb-6 rounded-md border border-line bg-card">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
-            <h3 id="reminder-title" className="flex items-center gap-2 font-semibold">
-              <BellRing className="h-4 w-4 text-prada-ink" aria-hidden="true" /> Pengingat tamu
-            </h3>
-            <Button variant="ghost" size="sm" onClick={() => editTemplate('reminderRsvp')}>
-              <MessageSquareText className="h-4 w-4" aria-hidden="true" /> Atur pesan pengingat
-            </Button>
-          </div>
-          <ul className="divide-y divide-line">
-            {SEGMENTS.map((seg) => {
-              const count = result.reminders[seg.id];
-              return (
-                <li key={seg.id} className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 px-4 py-3 md:grid-cols-[auto_1fr_auto]">
-                  <span className="display-numeral w-10 text-3xl leading-none">{count}</span>
-                  <div className="min-w-0">
-                    <p className="font-semibold">{seg.label}</p>
-                    <p className="text-sm text-ink-soft">{seg.detail}</p>
-                  </div>
-                  <div className="col-span-2 flex flex-wrap gap-2 md:col-span-1">
-                    <Button variant="secondary" size="sm" disabled={count === 0} onClick={() => showSegment(seg)}>
-                      <Eye className="h-4 w-4" aria-hidden="true" /> Lihat daftar
-                    </Button>
-                    <Button size="sm" disabled={count === 0} loading={busy} onClick={() => openReminderQueue(seg)}>
-                      <Send className="h-4 w-4" aria-hidden="true" /> Kirim pengingat
-                    </Button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
       <div id="guest-list" className="flex scroll-mt-4 flex-col gap-3">
-        <div className="flex flex-col gap-2">
-          <label className="relative flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative min-w-0 basis-full sm:basis-0 sm:flex-1">
             <span className="sr-only">Cari tamu</span>
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
             <Input
@@ -304,79 +244,48 @@ export const InvitedGuestsPanel: React.FC = () => {
               className="pl-9"
             />
           </label>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-            <label>
-              <span className="sr-only">Kategori</span>
-              <Select value={category} onChange={(e) => setCategory(e.target.value)} className={category !== 'ALL' ? '!border-primary' : ''}>
-                <option value="ALL">Kategori</option>
-                {categories.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </Select>
-            </label>
-            <label>
-              <span className="sr-only">Status kirim</span>
-              <Select value={sent} onChange={(e) => setSent(e.target.value as typeof sent)} className={sent !== 'ALL' ? '!border-primary' : ''}>
-                <option value="ALL">Pengiriman</option>
-                <option value="UNSENT">Belum dikirim</option>
-                <option value="SENT">Sudah dikirim</option>
-              </Select>
-            </label>
-            <label>
-              <span className="sr-only">Status dibuka</span>
-              <Select value={opened} onChange={(e) => setOpened(e.target.value as typeof opened)} className={opened !== 'ALL' ? '!border-primary' : ''}>
-                <option value="ALL">Dibuka</option>
-                <option value="OPENED">Sudah dibuka</option>
-                <option value="UNOPENED">Belum dibuka</option>
-              </Select>
-            </label>
-            <label>
-              <span className="sr-only">Status RSVP</span>
-              <Select value={rsvp} onChange={(e) => setRsvp(e.target.value as typeof rsvp)} className={rsvp !== 'ALL' ? '!border-primary' : ''}>
-                <option value="ALL">RSVP</option>
-                <option value="REPLIED">Sudah RSVP</option>
-                <option value="NOT_REPLIED">Belum RSVP</option>
-              </Select>
-            </label>
-            <label>
-              <span className="sr-only">Status kehadiran</span>
-              <Select value={attendance} onChange={(e) => setAttendance(e.target.value as typeof attendance)} className={attendance !== 'ALL' ? '!border-primary' : ''}>
-                <option value="ALL">Kehadiran</option>
-                <option value="CHECKED_IN">Sudah hadir</option>
-                <option value="NOT_CHECKED_IN">Belum hadir</option>
-              </Select>
-            </label>
-            <label>
-              <span className="sr-only">Urutkan</span>
-              <Select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
-                <option value="NAME">Urut nama</option>
-                <option value="NEWEST">Terbaru ditambahkan</option>
-                <option value="CATEGORY">Urut kategori</option>
-                <option value="CODE">Urut kode</option>
-              </Select>
-            </label>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => setEditing({ guest: null })} className="w-full sm:order-last sm:ml-auto sm:w-auto">
+          <Button variant="secondary" onClick={() => setFilterOpen(true)} aria-haspopup="dialog" className={filterCount ? '!border-primary' : ''}>
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Filter
+            {filterCount > 0 && (
+              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] leading-none text-on-primary">{filterCount}</span>
+            )}
+          </Button>
+          <Button onClick={() => setEditing({ guest: null })} className="ml-auto sm:ml-0">
             <Plus className="h-4 w-4" aria-hidden="true" /> Tambah tamu
           </Button>
-          <Button variant="secondary" loading={busy} onClick={openInviteQueue}>
-            <Send className="h-4 w-4" aria-hidden="true" /> Kirim undangan
-          </Button>
-          <Button variant="secondary" onClick={() => editTemplate('invite')}>
-            <MessageSquareText className="h-4 w-4" aria-hidden="true" /> Atur pesan
-          </Button>
-          <Button variant="secondary" onClick={() => setImportOpen(true)}>
-            <Upload className="h-4 w-4" aria-hidden="true" /> Impor daftar
-          </Button>
-          <Button variant="secondary" loading={busy} onClick={exportXlsx}>
-            <FileSpreadsheet className="h-4 w-4" aria-hidden="true" /> Ekspor Excel
-          </Button>
-          <Button variant="secondary" onClick={() => cmsApi.exportGuests().catch((e: Error) => notify(e.message, 'error'))}>
-            <FileText className="h-4 w-4" aria-hidden="true" /> Ekspor CSV
-          </Button>
+          <Menu
+            label="Menu daftar tamu"
+            className="border border-field bg-card"
+            items={[
+              { label: 'Kirim undangan', icon: <Send className="h-4 w-4" aria-hidden="true" />, onSelect: openInviteQueue, disabled: busy },
+              { label: 'Atur pesan', icon: <MessageSquareText className="h-4 w-4" aria-hidden="true" />, onSelect: () => setTemplateOpen(true) },
+              { label: 'Impor daftar', icon: <Upload className="h-4 w-4" aria-hidden="true" />, onSelect: () => setImportOpen(true), separated: true },
+              { label: 'Ekspor Excel', icon: <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />, onSelect: exportXlsx, disabled: busy },
+              { label: 'Ekspor CSV', icon: <FileText className="h-4 w-4" aria-hidden="true" />, onSelect: () => cmsApi.exportGuests().catch((e: Error) => notify(e.message, 'error')) },
+            ]}
+          />
         </div>
+        {activeChips.length > 0 && (
+          <ul className="flex flex-wrap items-center gap-1.5" aria-label="Filter aktif">
+            {activeChips.map((c) => (
+              <li key={c.label}>
+                <button
+                  type="button"
+                  onClick={c.clear}
+                  className="inline-flex min-h-8 items-center gap-1 rounded-full border border-field bg-card py-0.5 pr-1.5 pl-3 text-[13px] font-semibold hover:bg-paper-2"
+                  aria-label={`Hapus filter ${c.label}`}
+                >
+                  {c.label} <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+            <li>
+              <button type="button" onClick={resetFilters} className="min-h-8 px-2 text-[13px] text-primary underline underline-offset-4">
+                Hapus semua
+              </button>
+            </li>
+          </ul>
+        )}
       </div>
 
       {selected.size > 0 && (
@@ -450,7 +359,7 @@ export const InvitedGuestsPanel: React.FC = () => {
               {guests.map((g) => {
                 const wa = waLink(g);
                 return (
-                  <li key={g.id} className={`grid grid-cols-[auto_1fr] items-center gap-x-1 gap-y-1 p-3 pr-4 md:grid-cols-[auto_1fr_auto] md:gap-x-3 md:p-4 ${selected.has(g.id) ? 'bg-paper-2' : ''}`}>
+                  <li key={g.id} className={`grid grid-cols-[auto_1fr_auto] items-center gap-x-1 gap-y-1 p-3 pr-2 md:grid-cols-[auto_1fr_auto_auto] md:gap-x-3 md:p-4 md:pr-3 ${selected.has(g.id) ? 'bg-paper-2' : ''}`}>
                     <label className="flex h-11 w-11 items-center justify-center">
                       <span className="sr-only">Pilih {g.name}</span>
                       <input type="checkbox" className="h-5 w-5 accent-[var(--primary)]" checked={selected.has(g.id)} onChange={() => toggle(g.id)} />
@@ -472,9 +381,6 @@ export const InvitedGuestsPanel: React.FC = () => {
                           g.invitationSent && <Chip tone="neutral">Belum dibuka</Chip>
                         )}
                         {g.rsvp ? <StatusChip status={g.rsvp} suffix="RSVP" /> : g.firstOpenedAt && <Chip tone="maybe">Belum RSVP</Chip>}
-                        {(g.reminderCount ?? 0) > 0 && g.lastRemindedAt && (
-                          <Chip tone="neutral">Diingatkan {g.reminderCount}× · {timeAgo(g.lastRemindedAt)}</Chip>
-                        )}
                       </div>
                       {g.organization && <p className="mt-0.5 text-sm break-words text-ink">{g.organization}</p>}
                       <p className="mt-0.5 text-sm break-words text-ink-soft">
@@ -482,7 +388,7 @@ export const InvitedGuestsPanel: React.FC = () => {
                         {g.phone ? ` · ${g.phone}` : ''}
                       </p>
                     </div>
-                    <div className="col-span-2 flex flex-wrap items-center gap-2 md:col-span-1 md:justify-end">
+                    <div className="col-start-2 col-span-2 row-start-2 mt-1 md:col-span-1 md:col-start-auto md:row-start-auto md:mt-0">
                       {wa ? (
                         <a
                           href={wa}
@@ -499,25 +405,18 @@ export const InvitedGuestsPanel: React.FC = () => {
                           {copied === g.id ? 'Pesan tersalin' : 'Salin pesan'}
                         </Button>
                       )}
-                      <Button variant="secondary" size="sm" onClick={() => setEditing({ guest: g })}>
-                        <Pencil className="h-4 w-4" aria-hidden="true" /> Ubah<span className="sr-only"> {g.name}</span>
-                      </Button>
-                      <details className="group w-full md:w-auto">
-                        <summary className={`${buttonClass('ghost', 'sm')} cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden`}>
-                          Lainnya <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
-                        </summary>
-                        <div className="mt-1 flex flex-wrap gap-2">
-                          <Button variant="secondary" size="sm" aria-pressed={Boolean(g.invitationSent)} onClick={() => markSent.mutate({ ids: [g.id], value: !g.invitationSent })}>
-                            <CheckCheck className="h-4 w-4" aria-hidden="true" /> {g.invitationSent ? 'Batalkan terkirim' : 'Tandai terkirim'}
-                          </Button>
-                          <a href={guestInvitationUrl(g)} target="_blank" rel="noreferrer" className={buttonClass('secondary', 'sm')}>
-                            <ExternalLink className="h-4 w-4" aria-hidden="true" /> Buka undangan<span className="sr-only"> {g.name}</span>
-                          </a>
-                          <Button variant="danger" size="sm" onClick={() => setToDelete(g)}>
-                            <Trash2 className="h-4 w-4" aria-hidden="true" /> Hapus<span className="sr-only"> {g.name}</span>
-                          </Button>
-                        </div>
-                      </details>
+                    </div>
+                    <div className="col-start-3 row-start-1 md:col-start-auto md:row-start-auto">
+                      <Menu
+                        label={`Aksi untuk ${g.name}`}
+                        items={[
+                          { label: 'Ubah', icon: <Pencil className="h-4 w-4" aria-hidden="true" />, onSelect: () => setEditing({ guest: g }) },
+                          ...(wa ? [{ label: copied === g.id ? 'Pesan tersalin' : 'Salin pesan', icon: <Copy className="h-4 w-4" aria-hidden="true" />, onSelect: () => copy(inviteMessage(g), g.id) }] : []),
+                          { label: g.invitationSent ? 'Batalkan terkirim' : 'Tandai terkirim', icon: <CheckCheck className="h-4 w-4" aria-hidden="true" />, onSelect: () => markSent.mutate({ ids: [g.id], value: !g.invitationSent }) },
+                          { label: 'Buka undangan', icon: <ExternalLink className="h-4 w-4" aria-hidden="true" />, href: guestInvitationUrl(g) },
+                          { label: 'Hapus', icon: <Trash2 className="h-4 w-4" aria-hidden="true" />, onSelect: () => setToDelete(g), danger: true, separated: true },
+                        ]}
+                      />
                     </div>
                   </li>
                 );
@@ -528,58 +427,113 @@ export const InvitedGuestsPanel: React.FC = () => {
       </div>
 
       {total > 0 && (
-        <nav aria-label="Halaman tamu" className={`mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm text-ink-soft ${selected.size > 0 ? 'mb-20 md:mb-0' : ''}`}>
-          <p>
-            {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} dari {total}
+        <div className={`mt-5 flex flex-col items-center gap-3 text-sm text-ink-soft md:flex-row md:justify-between ${selected.size > 0 ? 'mb-20 md:mb-0' : ''}`}>
+          <p className="md:order-1 md:flex-1">
+            Menampilkan {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} dari {total} tamu
           </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <label>
-              <span className="sr-only">Tamu per halaman</span>
-              <Select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))} className="!min-h-11 !w-auto !py-1">
-                {PAGE_SIZES.map((n) => (
-                  <option key={n} value={n}>
-                    {n} / hal
-                  </option>
+          <div className="order-first md:order-2">
+            <Pagination page={page} pages={pages} onPage={setPage} label="Halaman tamu" />
+          </div>
+          <label className="flex items-center gap-2 md:order-3 md:flex-1 md:justify-end">
+            Per halaman
+            <Select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))} className="!min-h-10 !w-auto !py-1">
+              {PAGE_SIZES.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </Select>
+          </label>
+        </div>
+      )}
+
+      <Modal
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        title="Filter tamu"
+        description="Hasil daftar langsung menyesuaikan."
+        footer={
+          <>
+            <Button variant="ghost" onClick={resetFilters} disabled={filterCount === 0}>
+              Atur ulang
+            </Button>
+            <Button onClick={() => setFilterOpen(false)}>Lihat {total} tamu</Button>
+          </>
+        }
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Kategori">
+            {(p) => (
+              <Select {...p} value={category} onChange={(e) => setCategory(e.target.value)}>
+                <option value="ALL">Semua kategori</option>
+                {categories.map((c) => (
+                  <option key={c}>{c}</option>
                 ))}
               </Select>
-            </label>
-            <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" /> Sebelumnya
-            </Button>
-            <label className="flex items-center gap-1">
-              <span className="sr-only">Nomor halaman</span>
-              <Input
-                type="number"
-                min={1}
-                max={pages}
-                inputMode="numeric"
-                value={page}
-                onChange={(e) => setPage(Math.min(pages, Math.max(1, Number(e.target.value) || 1)))}
-                className="!min-h-11 !w-14 !px-1 text-center"
-              />
-              <span aria-hidden="true">/ {pages}</span>
-            </label>
-            <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-              Berikutnya <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </div>
-        </nav>
-      )}
+            )}
+          </Field>
+          <Field label="Pengiriman">
+            {(p) => (
+              <Select {...p} value={sent} onChange={(e) => setSent(e.target.value as typeof sent)}>
+                <option value="ALL">Semua</option>
+                <option value="UNSENT">Belum dikirim</option>
+                <option value="SENT">Sudah dikirim</option>
+              </Select>
+            )}
+          </Field>
+          <Field label="Undangan dibuka">
+            {(p) => (
+              <Select {...p} value={opened} onChange={(e) => setOpened(e.target.value as typeof opened)}>
+                <option value="ALL">Semua</option>
+                <option value="OPENED">Sudah dibuka</option>
+                <option value="UNOPENED">Belum dibuka</option>
+              </Select>
+            )}
+          </Field>
+          <Field label="RSVP">
+            {(p) => (
+              <Select {...p} value={rsvp} onChange={(e) => setRsvp(e.target.value as typeof rsvp)}>
+                <option value="ALL">Semua</option>
+                <option value="REPLIED">Sudah RSVP</option>
+                <option value="NOT_REPLIED">Belum RSVP</option>
+              </Select>
+            )}
+          </Field>
+          <Field label="Kehadiran">
+            {(p) => (
+              <Select {...p} value={attendance} onChange={(e) => setAttendance(e.target.value as typeof attendance)}>
+                <option value="ALL">Semua</option>
+                <option value="CHECKED_IN">Sudah hadir</option>
+                <option value="NOT_CHECKED_IN">Belum hadir</option>
+              </Select>
+            )}
+          </Field>
+          <Field label="Urutkan">
+            {(p) => (
+              <Select {...p} value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
+                <option value="NAME">Nama</option>
+                <option value="NEWEST">Terbaru ditambahkan</option>
+                <option value="CATEGORY">Kategori</option>
+                <option value="CODE">Kode</option>
+              </Select>
+            )}
+          </Field>
+        </div>
+      </Modal>
 
       <InviteTemplateModal
         open={templateOpen}
         onClose={() => setTemplateOpen(false)}
         couple={couple}
         sample={guests[0]}
-        initialKind={templateKind}
-        onSaved={(kind, text) => kind === 'invite' && setTemplate(text)}
+        onSaved={(_kind, text) => setTemplate(text)}
       />
       <InviteQueueModal
         open={queueOpen}
         onClose={() => setQueueOpen(false)}
         job={job}
         couple={couple}
-        onSent={(kind, id) => (kind === 'invite' ? markSent.mutate({ ids: [id], value: true }) : markReminded.mutate(id))}
+        onSent={(_kind, id) => markSent.mutate({ ids: [id], value: true })}
       />
 
       <Modal

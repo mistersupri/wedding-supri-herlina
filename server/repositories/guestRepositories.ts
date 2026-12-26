@@ -126,7 +126,6 @@ const toInvited = (r: InvitedRow): InvitedGuest => ({
   invitationSentAt: iso(r.invitationSentAt),
   firstOpenedAt: iso(r.firstOpenedAt),
   lastOpenedAt: iso(r.lastOpenedAt),
-  lastRemindedAt: iso(r.lastRemindedAt),
   checkInTime: iso(r.checkInTime),
   checkInMethod: r.checkInMethod,
   createdAt: r.createdAt.toISOString(),
@@ -194,10 +193,6 @@ export function invitedGuestRepository(db: Db) {
       });
       if (counted.count === 0) await db.invitedGuest.updateMany({ where: { slug: code }, data: { lastOpenedAt: now } });
       return (await db.invitedGuest.count({ where: { slug: code } })) > 0;
-    },
-    /** A WhatsApp reminder went out to these guests. */
-    async markReminded(ids: string[]): Promise<number> {
-      return (await db.invitedGuest.updateMany({ where: { id: { in: ids } }, data: { lastRemindedAt: new Date(), reminderCount: { increment: 1 } } })).count;
     },
     async remove(id: string) {
       return (await orNull(db.invitedGuest.delete({ where: { id } }))) !== null;

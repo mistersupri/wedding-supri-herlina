@@ -179,11 +179,6 @@ export function guestService(
         categories: [...new Set(all.map((g) => g.category))].sort((a, b) => a.localeCompare(b, 'id')),
         sentCount: all.filter((g) => g.invitationSent).length,
         openedCount: all.filter((g) => g.firstOpenedAt).length,
-        reminders: {
-          unopened: all.filter((g) => g.invitationSent && !g.firstOpenedAt).length,
-          openedNoRsvp: all.filter((g) => g.firstOpenedAt && !g.rsvp).length,
-          noRsvp: all.filter((g) => !g.rsvp).length,
-        },
         stats: stats(all),
       };
     },
@@ -207,8 +202,6 @@ export function guestService(
           if (pax === undefined) throw badRequest('Jumlah kursi tidak valid.');
           return { count: await repo.updateMany(unique, { pax }) };
         }
-        case 'reminded':
-          return { count: await repo.markReminded(unique) };
         case 'table':
           return { count: await repo.updateMany(unique, { tableNumber: text(op.value, 40) }) };
         default:

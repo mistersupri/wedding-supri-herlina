@@ -183,9 +183,6 @@ export interface InvitedGuest {
   lastOpenedAt?: string | null;
   /** How many separate visits opened the cover. */
   openCount?: number;
-  /** Last WhatsApp reminder sent to this guest and how many so far. */
-  lastRemindedAt?: string | null;
-  reminderCount?: number;
   /** The guest's RSVP answer from the guest book, or null when they have not answered. Only in the CMS list. */
   rsvp?: AttendanceStatus | null;
   isCheckedIn: boolean;
@@ -370,8 +367,6 @@ export interface GuestListPage {
   sentCount: number;
   /** Guests who opened the invitation, across the whole list. */
   openedCount: number;
-  /** Who still needs a nudge, across the whole list. */
-  reminders: { unopened: number; openedNoRsvp: number; noRsvp: number };
   stats: PresensiStats;
 }
 
@@ -380,9 +375,7 @@ export type GuestBulkAction =
   | { action: 'sent'; value: boolean }
   | { action: 'category'; value: string }
   | { action: 'pax'; value: number }
-  | { action: 'table'; value: string }
-  /** WhatsApp reminders were sent to these guests. */
-  | { action: 'reminded' };
+  | { action: 'table'; value: string };
 
 export type InvitedGuestInput = Partial<
   Pick<InvitedGuest, 'slug' | 'phone' | 'instagram' | 'category' | 'pax' | 'tableNumber' | 'organization' | 'customNote' | 'invitationSent'>

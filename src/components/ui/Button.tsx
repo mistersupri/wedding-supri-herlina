@@ -50,14 +50,18 @@ const ICON_TONES = {
   danger: 'text-no hover:bg-no-bg',
 };
 
-export const IconButton: React.FC<IconButtonProps> = ({ label, tone = 'paper', className = '', children, type = 'button', ...rest }) => (
-  <button
-    type={type}
-    aria-label={label}
-    title={label}
-    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm transition-colors disabled:opacity-50 ${ICON_TONES[tone]} ${className}`}
-    {...rest}
-  >
-    {children}
-  </button>
+export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
+  ({ label, tone = 'paper', className = '', children, type = 'button', ...rest }, ref) => (
+    <button
+      ref={ref}
+      type={type}
+      aria-label={label}
+      title={label}
+      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm transition-colors disabled:opacity-50 ${ICON_TONES[tone]} ${className}`}
+      {...rest}
+    >
+      {children}
+    </button>
+  ),
 );
+IconButton.displayName = 'IconButton';
