@@ -2719,3 +2719,48 @@ input.lp-code {
   margin-top: -0.38em;
   padding-right: 0.065em;
 }
+
+/* Save the Date: two big script words with a small spaced "THE" between them */
+.lp .lp-save {
+  position: relative;
+  width: min(420px, 100%);
+  margin: 0 auto 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas: 'a a' 'the b';
+  font-weight: 400;
+  color: #fbf3e6;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+.lp .lp-save-a,
+.lp .lp-save-b {
+  font: 400 clamp(64px, 20vw, 96px) / 0.9 var(--script);
+}
+.lp .lp-save-a {
+  grid-area: a;
+  justify-self: start;
+  margin-left: 6%;
+}
+.lp .lp-save-b {
+  grid-area: b;
+  justify-self: end;
+  margin-top: -0.12em;
+  margin-right: 2%;
+}
+.lp .lp-save-the {
+  grid-area: the;
+  align-self: start;
+  justify-self: end;
+  margin: 0.55em 0.4em 0 0;
+  font: 400 15px / 1 var(--body);
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.lp .lp-save-the {
+  color: #f1e6d3;
+  font-size: 14px;
+}
+.lp .lp-count .lp-save {
+  margin-bottom: 20px;
+}

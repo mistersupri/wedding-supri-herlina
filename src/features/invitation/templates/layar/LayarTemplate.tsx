@@ -364,7 +364,11 @@ const Countdown: React.FC = () => {
           <img className="lp-orchid lp-orchid-r" src={orchidB} alt="" aria-hidden="true" loading="lazy" />
         </>
       )}
-      <span className="lp-hrule" data-anim="draw-x" aria-hidden="true" />
+      <h2 className="lp-save" data-anim="rise">
+        <span className="lp-save-a">Save</span>
+        <span className="lp-save-the">the</span>
+        <span className="lp-save-b">Date</span>
+      </h2>
       <div className="lp-count-row">
         <p className="lp-sr" role="timer">
           {left.isPast ? 'Acara sedang berlangsung.' : `${left.days} hari ${left.hours} jam ${left.minutes} menit lagi`}
