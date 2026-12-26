@@ -477,15 +477,15 @@
   resolved "https://registry.yarnpkg.com/@fontsource/eb-garamond/-/eb-garamond-5.3.0.tgz#080e1e801ad30b2d59206549156993e076f25633"
   integrity sha512-VplwHpB8FLuzl+4G5LDci1b3Z4SghiuXH8XEgaxjnOb5aue5mEt1njmDKeO6iyLeGa73LffU7PC7hzncLRx0ZA==
 
-"@fontsource/gaegu@^6.0.0":
-  version "6.0.0"
-  resolved "https://registry.yarnpkg.com/@fontsource/gaegu/-/gaegu-6.0.0.tgz#b5d1219d93dcd9a7cde569ae0c34174310559b6c"
-  integrity sha512-EeBoSWNVLpA86evKIfPFQjxGRr2BvIe7bvSxQ0YPxavSsi1Shw/M0BPQi1EL5AlFMFnPQWeFF5VCnVGvenfL9g==
-
 "@fontsource/great-vibes@^5.3.0":
   version "5.3.0"
   resolved "https://registry.yarnpkg.com/@fontsource/great-vibes/-/great-vibes-5.3.0.tgz#69fb0749c7ccc6a11c7364d1a9193aee7ba890f5"
   integrity sha512-1w60cXzXnC9V4y943po8044O1mqRQBiTTK75h7OpZE+1VQtx+KlAAzoIyEE5KNzu05gUpxaCQg7cbL7ITSwegQ==
+
+"@fontsource/mansalva@^6.0.0":
+  version "6.0.0"
+  resolved "https://registry.yarnpkg.com/@fontsource/mansalva/-/mansalva-6.0.0.tgz#3b2f1f7e1155d9a36fb8a4e686032de65b30d4a1"
+  integrity sha512-sfd3OD3gn4rRPpzDfZmk9+mSmg69yZbDpZ8IJssSxr/fIzqddk5GQbMS8HFdUKLzdRFc83QFNSTtDyc6HtcBRw==
 
 "@fontsource/playfair-display@^5.3.0":
   version "5.3.0"
