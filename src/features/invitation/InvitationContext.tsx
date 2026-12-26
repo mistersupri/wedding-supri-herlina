@@ -115,6 +115,7 @@ export const InvitationProvider: React.FC<{ invitation: InvitationData; children
       invitation.heroImage,
       invitation.groomPhoto,
       invitation.bridePhoto,
+      invitation.countdownImage,
       ...invitation.loveStories.map((s) => s.photoUrl),
       ...invitation.gallery.map((g) => (g.mediaType === 'VIDEO' ? g.thumbnailUrl : g.url)),
       ...invitation.giftInfo.map((g) => g.qrisImageUrl),

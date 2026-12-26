@@ -29,7 +29,7 @@ const COUPLE_KEYS: (keyof CoupleProfile)[] = [
   'heroImage', 'heroVideoUrl', 'heroMediaType', 'heroSlides', 'texts', 'quoteText', 'quoteSource',
 ];
 const THEME_KEYS: (keyof ThemeSettings)[] = [
-  'templateId', 'themeColor', 'musicUrl', 'musicTitle', 'weddingDate', 'countdownTarget', 'whatsappNumber', 'whatsappTemplate',
+  'templateId', 'themeColor', 'musicUrl', 'musicTitle', 'weddingDate', 'countdownTarget', 'countdownImage', 'whatsappNumber', 'whatsappTemplate',
 ];
 
 export const MAX_HERO_SLIDES = 5;
@@ -139,6 +139,10 @@ export function invitationService(d: Deps) {
         const digits = whatsappDigits(input.whatsappNumber);
         if (!digits) throw new HttpError(400, 'Nomor WhatsApp tidak valid. Contoh: 0812-3456-7890 atau 6281234567890.');
         input.whatsappNumber = digits;
+      }
+      if (typeof input.countdownImage === 'string') {
+        input.countdownImage = input.countdownImage.trim();
+        if (input.countdownImage && !MEDIA_URL.test(input.countdownImage)) throw new HttpError(400, 'Foto latar hitung mundur tidak valid.');
       }
       for (const key of ['weddingDate', 'countdownTarget'] as const) {
         if (input[key] && Number.isNaN(new Date(input[key]!).getTime())) throw new HttpError(400, 'Tanggal tidak valid.');

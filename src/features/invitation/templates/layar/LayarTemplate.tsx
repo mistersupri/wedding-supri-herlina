@@ -283,7 +283,8 @@ const Story: React.FC = () => {
   return (
     <section id="kisah" className="lp-story lp-tone-paper" aria-label="Kisah kami">
       <p className="lp-mark" aria-hidden="true">Our Story</p>
-      <img className="lp-story-sprig" src={sprigD} alt="" aria-hidden="true" loading="lazy" />
+      <img className="lp-story-sprig lp-story-sprig-l" src={sprigD} alt="" aria-hidden="true" loading="lazy" />
+      <img className="lp-story-sprig lp-story-sprig-r" src={sprigD} alt="" aria-hidden="true" loading="lazy" />
       {stories.length ? (
         <ol className="lp-story-grid">
           {stories.map((s) => (
@@ -315,7 +316,6 @@ const Couple: React.FC = () => {
   ];
   return (
     <section className="lp-couple-sec lp-tone-sand" aria-labelledby="mempelai-title">
-      <p className="lp-mark" aria-hidden="true">{inv.groomShortName} &amp; {inv.brideShortName}</p>
       <div className="lp-swag-head">
         <img className="lp-swag" data-anim="drop" src={swagTop} alt="" aria-hidden="true" loading="lazy" />
         <h2 id="mempelai-title" className="lp-h2" data-anim="track">
@@ -371,10 +371,15 @@ const Countdown: React.FC = () => {
     [left.seconds, 'Detik'],
   ];
   return (
-    <section className="lp-count lp-dark" aria-label="Hitung mundur">
-      <img className="lp-orchid lp-orchid-l" src={orchidA} alt="" aria-hidden="true" loading="lazy" />
-      <img className="lp-orchid lp-orchid-r" src={orchidB} alt="" aria-hidden="true" loading="lazy" />
-      <p className="lp-mark" aria-hidden="true">Remaining</p>
+    <section className={`lp-count lp-dark ${invitation.countdownImage ? 'has-photo' : ''}`} aria-label="Hitung mundur">
+      {invitation.countdownImage ? (
+        <img className="lp-count-photo" src={invitation.countdownImage} alt="" aria-hidden="true" loading="lazy" referrerPolicy="no-referrer" />
+      ) : (
+        <>
+          <img className="lp-orchid lp-orchid-l" src={orchidA} alt="" aria-hidden="true" loading="lazy" />
+          <img className="lp-orchid lp-orchid-r" src={orchidB} alt="" aria-hidden="true" loading="lazy" />
+        </>
+      )}
       <span className="lp-hrule" data-anim="draw-x" aria-hidden="true" />
       <div className="lp-count-row">
         <p className="lp-sr" role="timer">

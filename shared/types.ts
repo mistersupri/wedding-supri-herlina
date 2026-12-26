@@ -117,6 +117,8 @@ export interface ThemeSettings {
   musicTitle: string;
   weddingDate: string;
   countdownTarget: string;
+  /** Photo behind the countdown (Layar Perak). Blank: the template's own background. */
+  countdownImage?: string;
   whatsappNumber: string;
   whatsappTemplate: string;
 }

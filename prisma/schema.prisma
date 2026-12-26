@@ -64,6 +64,8 @@ model Invitation {
   countdownTarget  DateTime
   musicUrl         String
   musicTitle       String
+  /// Photo behind the countdown in templates that have one (Layar Perak). Blank: the template draws its own background.
+  countdownImage   String    @default("")
   whatsappNumber   String
   whatsappTemplate String
   templateId       String    @default("nusantara")

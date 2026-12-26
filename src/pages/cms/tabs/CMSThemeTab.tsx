@@ -140,6 +140,23 @@ export const CMSThemeTab: React.FC = () => {
           </Panel>
         )}
 
+        {form.templateId === 'layar' && (
+          <Panel title="Latar hitung mundur" description="Foto di belakang hitung mundur dan tombol Simpan Tanggal. Kosongkan untuk latar cokelat polos dengan bunga.">
+            <MediaField
+              label="Foto latar"
+              category="general"
+              kinds={['image']}
+              aspect="landscape"
+              maxDimension={1600}
+              crop
+              noUrl={false}
+              value={form.countdownImage || ''}
+              onChange={(url) => set('countdownImage', url)}
+              hint="Foto lanskap, minimal 1280 px lebar. Otomatis digelapkan agar angka tetap terbaca."
+            />
+          </Panel>
+        )}
+
         <Panel title="Tanggal">
           <div className="space-y-4">
             <Field label="Tanggal & jam pernikahan" error={errors.weddingDate} hint="Tampil di sampul dan dipakai untuk Google Calendar.">
