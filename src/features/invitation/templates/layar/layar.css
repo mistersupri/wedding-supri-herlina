@@ -2476,3 +2476,52 @@ input.lp-code {
   color: var(--muted);
   font-size: 16px;
 }
+
+/* joined akad + resepsi: rings on top, a thin vertical line between the two columns */
+.lp .lp-joined {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(560px, 100%);
+  padding: 28px clamp(14px, 4vw, 36px) 32px;
+}
+.lp .lp-joined-logo {
+  width: clamp(60px, 16vw, 92px);
+}
+.lp .lp-joined-grid {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: clamp(14px, 4vw, 28px);
+}
+.lp .lp-joined-col {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.lp .lp-joined-vr {
+  flex: none;
+  width: 1px;
+  background: linear-gradient(transparent, #a8835a 18%, #a8835a 82%, transparent);
+}
+.lp .lp-joined-col h3,
+.lp .lp-joined-col .lp-event-time {
+  font: 500 18px / 1.3 var(--serif);
+  letter-spacing: 0.03em;
+}
+.lp .lp-joined-col h3 {
+  font-weight: 600;
+}
+.lp .lp-bigdate p span {
+  display: none;
+}
+@media (max-width: 560px) {
+  /* a long title may wrap to two lines: the times below still line up */
+  .lp .lp-joined-col h3 {
+    min-height: 2.6em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}

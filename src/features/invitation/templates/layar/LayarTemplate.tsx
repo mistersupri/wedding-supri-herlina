@@ -386,6 +386,9 @@ const sameGathering = (events: WeddingEvent[]) =>
   events.length > 1 &&
   events.every((e) => e.date === events[0].date && e.venueName.trim().toLowerCase() === events[0].venueName.trim().toLowerCase() && (e.address || '').trim() === (events[0].address || '').trim());
 
+/** "08.00 – 10.00 WIB": dots between hours and minutes, no "Pukul". */
+const clock = (e: WeddingEvent) => timeRange(e).replace(/(\d{1,2}):(\d{2})/g, '$1.$2');
+
 const eventIcon = (e: WeddingEvent) => (/resepsi/i.test(e.title) ? bouquet : rings);
 
 const Venue: React.FC<{ event: WeddingEvent }> = ({ event: e }) => (
@@ -424,19 +427,20 @@ const Events: React.FC = () => {
       {joined ? (
         <>
           <Reveal repeat className="lp-joined">
-            {inv.events.map((e, i) => (
-              <React.Fragment key={e.id}>
-                {i === 1 && inv.events.length === 2 && (
-                  <img className="lp-joined-logo" data-anim="pop" src={rings} alt="" aria-hidden="true" loading="lazy" />
-                )}
-                <div className="lp-joined-col">
-                  <h3>{e.title}</h3>
-                  <p className="lp-event-time">Pukul {timeRange(e)}</p>
-                  {!sharedDress && e.dressCode && <p className="lp-event-note">Busana: {e.dressCode}</p>}
-                  {!sharedNotes && e.notes && <p className="lp-event-note">{e.notes}</p>}
-                </div>
-              </React.Fragment>
-            ))}
+            <img className="lp-joined-logo" data-anim="pop" src={rings} alt="" aria-hidden="true" loading="lazy" />
+            <div className="lp-joined-grid">
+              {inv.events.map((e, i) => (
+                <React.Fragment key={e.id}>
+                  {i > 0 && <span className="lp-joined-vr" aria-hidden="true" />}
+                  <div className="lp-joined-col">
+                    <h3>{e.title}</h3>
+                    <p className="lp-event-time">{clock(e)}</p>
+                    {!sharedDress && e.dressCode && <p className="lp-event-note">Busana: {e.dressCode}</p>}
+                    {!sharedNotes && e.notes && <p className="lp-event-note">{e.notes}</p>}
+                  </div>
+                </React.Fragment>
+              ))}
+            </div>
           </Reveal>
           {guest && (
             <Reveal repeat className="lp-joined-venue">
@@ -456,7 +460,7 @@ const Events: React.FC = () => {
             <Reveal repeat key={e.id} className="lp-event" delay={i * 0.08}>
               <img className={`lp-event-rings ${/resepsi/i.test(e.title) ? 'is-bouquet' : ''}`} data-anim="pop" src={eventIcon(e)} alt="" aria-hidden="true" loading="lazy" />
               <h3>{e.title}</h3>
-              <p className="lp-event-time">Pukul {timeRange(e)}</p>
+              <p className="lp-event-time">{clock(e)}</p>
               {e.date && <p className="lp-event-date">{e.date}</p>}
               {guest && <Venue event={e} />}
               {e.dressCode && <p className="lp-event-note">Busana: {e.dressCode}</p>}
