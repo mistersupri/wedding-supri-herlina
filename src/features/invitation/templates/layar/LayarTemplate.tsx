@@ -389,8 +389,8 @@ const sameGathering = (events: WeddingEvent[]) =>
 /** "08.00 – 10.00 WIB": dots between hours and minutes, no "Pukul". */
 const clock = (e: WeddingEvent) => timeRange(e).replace(/(\d{1,2}):(\d{2})/g, '$1.$2');
 
-/** "Akad Nikah" -> "Akad", "Resepsi Pernikahan" -> "Resepsi". */
-const shortTitle = (title: string) => title.replace(/\s+(nikah|pernikahan)\s*$/i, '').trim() || title;
+/** "Resepsi Pernikahan" -> "Resepsi"; "Akad Nikah" stays as it is. */
+const shortTitle = (title: string) => title.replace(/\s+pernikahan\s*$/i, '').trim() || title;
 
 const eventIcon = (e: WeddingEvent) => (/resepsi/i.test(e.title) ? bouquet : rings);
 

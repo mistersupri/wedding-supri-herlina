@@ -2559,3 +2559,15 @@ input.lp-code {
     display: block;
   }
 }
+/* the joined card reads in the same type as the rest of the text (venue, address) */
+.lp .lp-joined-col h3,
+.lp .lp-joined-col .lp-event-time {
+  font-family: var(--body);
+  letter-spacing: 0.01em;
+}
+.lp .lp-joined-col h3 {
+  font-weight: 500;
+}
+.lp .lp-joined-col .lp-event-time {
+  font-weight: 400;
+}
