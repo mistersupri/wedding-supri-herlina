@@ -2687,3 +2687,26 @@ input.lp-code {
 .lp .lp-bg-groom {
   align-self: flex-end;
 }
+
+/* Bride & in a flowing script, GROOM in tall thin capitals tucked under it */
+.lp .lp-couple-sec .lp-h2 {
+  align-items: center;
+  width: min(760px, 100%);
+  line-height: 1;
+  color: var(--ink);
+}
+.lp .lp-bg-bride {
+  align-self: center;
+  font: 400 clamp(64px, 20vw, 150px) / 1 var(--script);
+  color: #8a6a40;
+  position: relative;
+  z-index: 1;
+}
+.lp .lp-bg-groom {
+  align-self: center;
+  margin-top: -0.42em;
+  font: 400 clamp(50px, 16vw, 118px) / 1 var(--num);
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
