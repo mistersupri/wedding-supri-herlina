@@ -301,7 +301,7 @@ const Couple: React.FC = () => {
       <div className="lp-swag-head">
         <img className="lp-swag" data-anim="drop" src={swagTop} alt="" aria-hidden="true" loading="lazy" />
         <h2 id="mempelai-title" className="lp-h2" data-anim="track">
-          Mempelai
+          Bride &amp; Groom
         </h2>
         <Ornament />
       </div>
