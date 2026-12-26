@@ -2607,3 +2607,46 @@ input.lp-code {
 .lp .lp-story-sprig-r {
   right: -34px;
 }
+
+/* & sits in the middle of the column */
+.lp .lp-amp {
+  justify-self: center;
+  text-align: center;
+  line-height: 1;
+}
+
+/* Our Story title: a small script line leaning over big, thin capitals */
+.lp .lp-story-title {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 auto 48px;
+  text-align: center;
+  font-weight: 400;
+}
+.lp .lp-story-script {
+  align-self: flex-start;
+  margin-left: clamp(8px, 8vw, 90px);
+  margin-bottom: -0.4em;
+  font: 400 clamp(30px, 9vw, 54px) / 1 var(--script);
+  color: var(--gold);
+  transform: rotate(-5deg);
+  position: relative;
+  z-index: 1;
+}
+.lp .lp-story-big {
+  font: 400 clamp(52px, 17vw, 120px) / 0.95 var(--num);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.lp .lp-story {
+  padding-top: 72px;
+}
+.lp .lp-story-sprig-l {
+  left: -46px;
+}
+.lp .lp-story-sprig-r {
+  right: -46px;
+}

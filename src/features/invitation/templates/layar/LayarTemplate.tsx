@@ -261,7 +261,10 @@ const Story: React.FC = () => {
   const stories = inv.loveStories;
   return (
     <section id="kisah" className="lp-story lp-tone-paper" aria-label="Kisah kami">
-      <p className="lp-mark" aria-hidden="true">Our Story</p>
+      <h2 className="lp-story-title" data-anim="rise">
+        <span className="lp-story-script">Our Favorite</span>
+        <span className="lp-story-big">Love Story</span>
+      </h2>
       <img className="lp-story-sprig lp-story-sprig-l" src={sprigD} alt="" aria-hidden="true" loading="lazy" />
       <img className="lp-story-sprig lp-story-sprig-r" src={sprigD} alt="" aria-hidden="true" loading="lazy" />
       {stories.length ? (
