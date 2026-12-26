@@ -2921,3 +2921,29 @@ input.lp-code {
 .lp .lp-count-stage .lp-save {
   width: min(400px, 98%);
 }
+
+/* Save and Date at the same size; a small "the" tucked beside Save, a little to the right */
+.lp .lp-count-stage .lp-save-line {
+  align-self: flex-start;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-left: 2%;
+}
+.lp .lp-count-stage .lp-save-a {
+  margin: 0;
+  font-size: clamp(92px, 28vw, 140px);
+  line-height: 0.8;
+}
+.lp .lp-count-stage .lp-save-the {
+  display: block;
+  margin: 0 0 0.1em 0.3em;
+  font: 400 clamp(34px, 10vw, 50px) / 1 'Water Brush', var(--script);
+  letter-spacing: 0;
+  text-transform: none;
+  color: #fbf3e6;
+}
+.lp .lp-count-stage .lp-save-b {
+  font-size: clamp(92px, 28vw, 140px);
+  margin-top: 30px;
+}

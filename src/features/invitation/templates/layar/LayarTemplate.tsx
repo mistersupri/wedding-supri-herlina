@@ -367,7 +367,10 @@ const Countdown: React.FC = () => {
       )}
       <div className="lp-count-stage">
       <h2 className="lp-save">
-        <span className="lp-save-a">Save the</span>
+        <span className="lp-save-line">
+          <span className="lp-save-a">Save</span>
+          <span className="lp-save-the">the</span>
+        </span>
         <span className="lp-save-b">Date</span>
       </h2>
       <div className="lp-count-row">
