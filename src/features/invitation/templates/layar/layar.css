@@ -3038,3 +3038,9 @@ input.lp-code {
   width: min(400px, 100%);
   transform: translateX(-50%);
 }
+.lp .lp-count {
+  padding-top: 20px;
+}
+.lp .lp-count-stage .lp-save-a {
+  top: 0.04em;
+}
