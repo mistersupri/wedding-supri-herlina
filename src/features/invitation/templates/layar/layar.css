@@ -9,7 +9,7 @@
 @import '@fontsource/eb-garamond/latin-500.css';
 @import '@fontsource/eb-garamond/latin-400-italic.css';
 @import '@fontsource/great-vibes/latin-400.css';
-@import '@fontsource/hurricane/latin-400.css';
+@import '@fontsource/water-brush/latin-400.css';
 @import '@fontsource/playfair-display/latin-400.css';
 @import '@fontsource/playfair-display/latin-500.css';
 
@@ -2774,7 +2774,7 @@ input.lp-code {
 }
 .lp .lp-save-a,
 .lp .lp-save-b {
-  font: 400 clamp(84px, 26vw, 128px) / 0.8 'Hurricane', var(--script);
+  font: 400 clamp(84px, 26vw, 128px) / 0.8 'Water Brush', var(--script);
 }
 .lp .lp-save-a {
   margin-left: 0;
@@ -2786,4 +2786,11 @@ input.lp-code {
 .lp .lp-save-the {
   font-size: 14px;
   margin: 0.9em 0.6em 0 0;
+}
+.lp .lp-save {
+  width: min(420px, 92%);
+}
+.lp .lp-save-a,
+.lp .lp-save-b {
+  font-size: clamp(76px, 23vw, 120px);
 }
