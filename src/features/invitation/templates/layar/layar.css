@@ -2947,3 +2947,106 @@ input.lp-code {
   font-size: clamp(92px, 28vw, 140px);
   margin-top: 30px;
 }
+
+/* compact: the section runs from just above "Save" to just below the button, which sits right under "Date" */
+.lp .lp-count {
+  padding: 8px 24px 36px;
+  gap: 0;
+}
+.lp .lp-count-stage {
+  min-height: 212px;
+}
+.lp .lp-count-stage .lp-save-b {
+  margin-top: 0;
+}
+.lp .lp-count-stage .lp-save-the {
+  transform: translate(36px, 34px);
+}
+.lp .lp-count .lp-btn-pill {
+  margin-top: -36px;
+  position: relative;
+  z-index: 2;
+}
+.lp .lp-count .lp-hrule {
+  display: none;
+}
+.lp .lp-count-stage .lp-save-a,
+.lp .lp-count-stage .lp-save-b {
+  font-size: clamp(80px, 23vw, 120px);
+  line-height: 0.7;
+}
+.lp .lp-count-stage .lp-save-b {
+  margin-top: -0.12em;
+}
+.lp .lp-count-stage .lp-save {
+  top: 52%;
+}
+
+/* placed by hand inside the stage */
+.lp .lp-count-stage .lp-save {
+  inset: 0;
+  top: 0;
+  left: 0;
+  width: auto;
+  transform: none;
+  display: block;
+}
+.lp .lp-count-stage .lp-save-line {
+  display: contents;
+}
+.lp .lp-count-stage .lp-save-a,
+.lp .lp-count-stage .lp-save-b {
+  position: absolute;
+  margin: 0;
+  font-size: clamp(88px, 28vw, 128px);
+  line-height: 1;
+  transform: rotate(-6deg);
+}
+.lp .lp-count-stage .lp-save-a {
+  left: 3%;
+  top: -34px;
+}
+.lp .lp-count-stage .lp-save-b {
+  right: 1%;
+  top: 44px;
+}
+.lp .lp-count-stage .lp-save-the {
+  position: absolute;
+  left: 66%;
+  top: 46px;
+  margin: 0;
+  transform: rotate(-6deg);
+  font-size: clamp(30px, 9vw, 44px);
+}
+
+/* solid brown section, the title as a faint 20% watermark */
+.lp .lp-count,
+.lp .lp-count.has-photo {
+  background: #5a3d2c;
+}
+.lp .lp-count::before,
+.lp .lp-count.has-photo::before {
+  display: none;
+}
+.lp .lp-count .lp-count-photo,
+.lp .lp-count .lp-orchid {
+  display: none;
+}
+.lp .lp-count-stage .lp-save {
+  opacity: 0.2;
+}
+.lp .lp-count-stage .lp-save-a {
+  top: -16px;
+}
+.lp .lp-count-stage .lp-save-b {
+  top: 88px;
+}
+.lp .lp-count-stage .lp-save-the {
+  left: 68%;
+  top: 40px;
+}
+.lp .lp-count-stage .lp-save {
+  inset: 0 auto 0 50%;
+  width: min(400px, 100%);
+  transform: translateX(-50%);
+}
