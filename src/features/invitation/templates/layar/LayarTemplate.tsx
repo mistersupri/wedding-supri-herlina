@@ -389,6 +389,9 @@ const sameGathering = (events: WeddingEvent[]) =>
 /** "08.00 – 10.00 WIB": dots between hours and minutes, no "Pukul". */
 const clock = (e: WeddingEvent) => timeRange(e).replace(/(\d{1,2}):(\d{2})/g, '$1.$2');
 
+/** "Akad Nikah" -> "Akad", "Resepsi Pernikahan" -> "Resepsi". */
+const shortTitle = (title: string) => title.replace(/\s+(nikah|pernikahan)\s*$/i, '').trim() || title;
+
 const eventIcon = (e: WeddingEvent) => (/resepsi/i.test(e.title) ? bouquet : rings);
 
 const Venue: React.FC<{ event: WeddingEvent }> = ({ event: e }) => (
@@ -433,7 +436,7 @@ const Events: React.FC = () => {
                 <React.Fragment key={e.id}>
                   {i > 0 && <span className="lp-joined-vr" aria-hidden="true" />}
                   <div className="lp-joined-col">
-                    <h3>{e.title}</h3>
+                    <h3>{shortTitle(e.title)}</h3>
                     <p className="lp-event-time">{clock(e)}</p>
                     {!sharedDress && e.dressCode && <p className="lp-event-note">Busana: {e.dressCode}</p>}
                     {!sharedNotes && e.notes && <p className="lp-event-note">{e.notes}</p>}
@@ -459,7 +462,7 @@ const Events: React.FC = () => {
           {inv.events.map((e, i) => (
             <Reveal repeat key={e.id} className="lp-event" delay={i * 0.08}>
               <img className={`lp-event-rings ${/resepsi/i.test(e.title) ? 'is-bouquet' : ''}`} data-anim="pop" src={eventIcon(e)} alt="" aria-hidden="true" loading="lazy" />
-              <h3>{e.title}</h3>
+              <h3>{shortTitle(e.title)}</h3>
               <p className="lp-event-time">{clock(e)}</p>
               {e.date && <p className="lp-event-date">{e.date}</p>}
               {guest && <Venue event={e} />}

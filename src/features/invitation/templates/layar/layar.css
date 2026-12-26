@@ -2525,3 +2525,37 @@ input.lp-code {
     justify-content: center;
   }
 }
+/* times: lining figures, so the digits stand as tall as WIB */
+.lp .lp-event-time,
+.lp .lp-joined-col .lp-event-time {
+  font-variant-numeric: lining-nums;
+  font-feature-settings: 'lnum' 1;
+}
+.lp .lp-joined-col h3,
+.lp .lp-joined-col .lp-event-time {
+  font-size: 17px;
+  letter-spacing: 0;
+}
+.lp .lp-joined-col .lp-event-time {
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .lp .lp-joined {
+    padding-inline: 10px;
+  }
+  .lp .lp-joined-grid {
+    gap: 10px;
+  }
+}
+@media (min-width: 561px) {
+  .lp .lp-joined-col h3,
+  .lp .lp-joined-col .lp-event-time {
+    font-size: 19px;
+  }
+}
+@media (max-width: 560px) {
+  .lp .lp-joined-col h3 {
+    min-height: 0;
+    display: block;
+  }
+}
