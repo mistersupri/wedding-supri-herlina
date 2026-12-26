@@ -2710,3 +2710,11 @@ input.lp-code {
   text-transform: uppercase;
   color: var(--ink);
 }
+.lp .lp-bg-groom {
+  letter-spacing: -0.065em;
+  font-size: clamp(50px, 16.5vw, 122px);
+  transform: scaleY(1.14);
+  transform-origin: 50% 20%;
+  margin-top: -0.38em;
+  padding-right: 0.065em;
+}
