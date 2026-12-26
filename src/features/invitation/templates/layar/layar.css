@@ -2441,7 +2441,7 @@ input.lp-code {
   flex: 1;
   max-width: 560px;
   font-size: 17px;
-  line-height: 1.45;
+  line-height: 1.15;
   white-space: pre-line;
   color: #f1e6d3;
 }
