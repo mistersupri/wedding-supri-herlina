@@ -2435,3 +2435,25 @@ input.lp-code {
   right: 6px;
   transform: scaleX(-1) rotate(-8deg);
 }
+
+/* greeting now lives in the hero; the verse is one quiet paragraph with its source above it */
+.lp .lp-hero-greet {
+  flex: 1;
+  max-width: 560px;
+  font-size: 17px;
+  line-height: 1.6;
+  color: #f1e6d3;
+}
+.lp .lp-quote {
+  padding: 72px 24px 80px;
+}
+.lp .lp-quote-in {
+  gap: 0;
+}
+.lp .lp-quote blockquote footer {
+  margin: 0 0 14px;
+}
+.lp .lp-quote blockquote p {
+  font: 400 18px / 1.7 var(--body);
+  color: var(--muted);
+}

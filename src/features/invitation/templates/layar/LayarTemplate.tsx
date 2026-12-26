@@ -19,7 +19,7 @@ import swagBottom from './assets/swag-bottom.webp';
 import cornerLeft from './assets/corner-left.webp';
 import { LAYAR_IMAGES } from '../../../../lib/preloadTemplate.js';
 
-const [, cornerTl, cornerBr] = LAYAR_IMAGES;
+const [, , cornerBr] = LAYAR_IMAGES;
 import sprigB from './assets/sprig-b.webp';
 import sprigD from './assets/sprig-d.webp';
 import orchidA from './assets/orchid-1.webp';
@@ -205,25 +205,7 @@ const Nav: React.FC = () => {
   );
 };
 
-/* ------------------------------------------------------------------ Greeting & quote */
-
-const Greeting: React.FC = () => {
-  const { invitation: inv } = useInvitation();
-  return (
-  <section id="salam" className="lp-salam lp-tone-paper">
-    <img className="lp-corner-tl" src={cornerTl} alt="" aria-hidden="true" />
-    <div>
-      <Ornament />
-      <p className="lp-salam-title" data-anim="rise" style={{ '--d': '0.15s' } as React.CSSProperties}>
-        {inv.texts?.greetingTitle || 'Assalamu’alaikum Warahmatullahi Wabarakatuh'}
-      </p>
-      <p className="lp-salam-body" data-anim="rise" style={{ '--d': '0.35s' } as React.CSSProperties}>
-        {inv.texts?.greetingBody || 'Dengan memohon rahmat dan ridho Allah SWT, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan berbagi kebahagiaan di hari pernikahan kami.'}
-      </p>
-    </div>
-  </section>
-  );
-};
+/* ------------------------------------------------------------------ Verse */
 
 const Quote: React.FC = () => {
   const { invitation: inv } = useInvitation();
@@ -231,16 +213,15 @@ const Quote: React.FC = () => {
   return (
     <section className="lp-quote lp-tone-paper">
       <div className="lp-quote-in">
-        <span className="lp-vrule" data-anim="draw-y" aria-hidden="true" />
         <blockquote>
-          <p data-anim="rise" style={{ '--d': '0.4s' } as React.CSSProperties}>
-            “{inv.quoteText}”
-          </p>
           {inv.quoteSource && (
-            <footer data-anim="rise" style={{ '--d': '0.8s' } as React.CSSProperties}>
+            <footer data-anim="rise" style={{ '--d': '0.2s' } as React.CSSProperties}>
               {inv.quoteSource}
             </footer>
           )}
+          <p data-anim="rise" style={{ '--d': '0.4s' } as React.CSSProperties}>
+            “{inv.quoteText}”
+          </p>
         </blockquote>
       </div>
       <img className="lp-quote-sprig" src={sprigB} alt="" aria-hidden="true" loading="lazy" />
@@ -792,7 +773,6 @@ const LayarTemplate: React.FC = () => {
           <Nav />
           <main>
             <LayarHero ready={stage === 'done'} />
-            <Greeting />
             <Quote />
             <Couple />
             <Countdown />

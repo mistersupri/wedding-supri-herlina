@@ -41,7 +41,7 @@ function useSlides(): Slide[] {
 
 /** Full-screen opening scene: the couple's video or photos, names at the foot, the guest's greeting and controls. */
 export const LayarHero: React.FC<{ ready?: boolean }> = ({ ready = true }) => {
-  const { invitation: inv, isOpen, displayName, isCheckingGuest, music } = useInvitation();
+  const { invitation: inv, isOpen, music } = useInvitation();
   const slides = useSlides();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -171,13 +171,9 @@ export const LayarHero: React.FC<{ ready?: boolean }> = ({ ready = true }) => {
           {inv.groomShortName} <em>&amp;</em> {inv.brideShortName}
         </h1>
         <div className="lp-hero-foot">
-          <div className="lp-hero-guest">
-            <p className="lp-to">
-              Kepada Yth.
-              <small>Bapak/Ibu/Saudara/i</small>
-            </p>
-            <p className="lp-guest-pill">{isCheckingGuest ? 'Memeriksa undangan…' : displayName}</p>
-          </div>
+          <p className="lp-hero-greet">
+            {inv.texts?.greetingBody || 'Dengan memohon rahmat dan ridho Allah SWT, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan berbagi kebahagiaan di hari pernikahan kami.'}
+          </p>
           <div className="lp-hero-ctrl">
             {hasVideo && (
               <button type="button" className="lp-round" onClick={() => setPaused((p) => !p)} aria-pressed={paused} aria-label={paused ? 'Putar video' : 'Jeda video'}>
