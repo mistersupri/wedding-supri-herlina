@@ -2571,3 +2571,39 @@ input.lp-code {
 .lp .lp-joined-col .lp-event-time {
   font-weight: 400;
 }
+
+/* verse on dark brown, tighter spacing around it */
+.lp .lp-quote {
+  padding: 56px 24px 52px;
+}
+.lp .lp-couple-sec {
+  padding-top: 20px;
+}
+/* "Mempelai" in script */
+.lp .lp-couple-sec .lp-h2 {
+  font: 400 clamp(52px, 13vw, 76px) / 1.05 var(--script);
+  letter-spacing: 0;
+  color: var(--gold);
+  margin-top: -6px;
+}
+/* sprigs grow out of the page edge */
+.lp .lp-story-sprig {
+  width: 74px;
+  bottom: 26px;
+  opacity: 0.9;
+  transform-origin: 50% 100%;
+}
+.lp .lp-story-sprig-l {
+  left: -14px;
+  transform: rotate(64deg);
+}
+.lp .lp-story-sprig-r {
+  right: -14px;
+  transform: scaleX(-1) rotate(64deg);
+}
+.lp .lp-story-sprig-l {
+  left: -34px;
+}
+.lp .lp-story-sprig-r {
+  right: -34px;
+}

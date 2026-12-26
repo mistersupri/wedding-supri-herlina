@@ -20,7 +20,6 @@ import cornerLeft from './assets/corner-left.webp';
 import { LAYAR_IMAGES } from '../../../../lib/preloadTemplate.js';
 
 const [, , cornerBr] = LAYAR_IMAGES;
-import sprigB from './assets/sprig-b.webp';
 import sprigD from './assets/sprig-d.webp';
 import orchidA from './assets/orchid-1.webp';
 import orchidB from './assets/orchid-5.webp';
@@ -211,7 +210,7 @@ const Quote: React.FC = () => {
   const { invitation: inv } = useInvitation();
   if (!inv.quoteText) return null;
   return (
-    <section className="lp-quote lp-tone-paper">
+    <section className="lp-quote lp-dark lp-dark-2">
       <div className="lp-quote-in">
         <blockquote>
           {inv.quoteSource && (
@@ -224,7 +223,6 @@ const Quote: React.FC = () => {
           </p>
         </blockquote>
       </div>
-      <img className="lp-quote-sprig" src={sprigB} alt="" aria-hidden="true" loading="lazy" />
     </section>
   );
 };
