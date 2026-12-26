@@ -3019,19 +3019,7 @@ input.lp-code {
   font-size: clamp(30px, 9vw, 44px);
 }
 
-/* solid brown section, the title as a faint 20% watermark */
-.lp .lp-count,
-.lp .lp-count.has-photo {
-  background: #5a3d2c;
-}
-.lp .lp-count::before,
-.lp .lp-count.has-photo::before {
-  display: none;
-}
-.lp .lp-count .lp-count-photo,
-.lp .lp-count .lp-orchid {
-  display: none;
-}
+/* the title as a faint 20% watermark behind the dials */
 .lp .lp-count-stage .lp-save {
   opacity: 0.2;
 }
