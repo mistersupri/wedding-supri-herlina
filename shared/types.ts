@@ -377,7 +377,9 @@ export type GuestBulkAction =
   | { action: 'sent'; value: boolean }
   | { action: 'category'; value: string }
   | { action: 'pax'; value: number }
-  | { action: 'table'; value: string };
+  | { action: 'table'; value: string }
+  /** Back to "not opened yet": the open times and count are cleared. */
+  | { action: 'unopened' };
 
 export type InvitedGuestInput = Partial<
   Pick<InvitedGuest, 'slug' | 'phone' | 'instagram' | 'category' | 'pax' | 'tableNumber' | 'organization' | 'customNote' | 'invitationSent'>

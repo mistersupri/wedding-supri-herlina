@@ -202,6 +202,8 @@ export function guestService(
           if (pax === undefined) throw badRequest('Jumlah kursi tidak valid.');
           return { count: await repo.updateMany(unique, { pax }) };
         }
+        case 'unopened':
+          return { count: await repo.resetOpened(unique) };
         case 'table':
           return { count: await repo.updateMany(unique, { tableNumber: text(op.value, 40) }) };
         default:

@@ -236,4 +236,16 @@ describe('RSVP filters', () => {
     expect((await guests().page({ opened: 'OPENED', rsvp: 'NOT_REPLIED' })).data.map((g) => g.name)).toEqual(['Budi']);
     expect((await guests().page({ rsvp: 'REPLIED' })).data.map((g) => g.name)).toEqual(['Cici']);
   });
+
+  it('resets opened guests back to unopened', async () => {
+    const g = await guests().create({ name: 'Eka', invitationSent: true });
+    await guests().recordOpen(g.slug);
+    expect((await guests().page({ opened: 'OPENED' })).data.map((x) => x.id)).toContain(g.id);
+    expect(await guests().bulk([g.id], { action: 'unopened' })).toEqual({ count: 1 });
+    const after = (await guests().page({})).data.find((x) => x.id === g.id)!;
+    expect(after.firstOpenedAt).toBeNull();
+    expect(after.lastOpenedAt).toBeNull();
+    expect(after.openCount).toBe(0);
+    expect((await guests().page({ opened: 'UNOPENED' })).data.map((x) => x.id)).toContain(g.id);
+  });
 });

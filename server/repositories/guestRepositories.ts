@@ -179,6 +179,10 @@ export function invitedGuestRepository(db: Db) {
       await db.invitedGuest.updateMany({ where: { ...where, invitationSentAt: null }, data: { invitationSentAt: new Date() } });
       return (await db.invitedGuest.updateMany({ where, data: { invitationSent: true } })).count;
     },
+    /** Back to "never opened": the first and last time and the visit count are cleared. */
+    async resetOpened(ids: string[]): Promise<number> {
+      return (await db.invitedGuest.updateMany({ where: { id: { in: ids } }, data: { firstOpenedAt: null, lastOpenedAt: null, openCount: 0 } })).count;
+    },
     /**
      * Notes that the guest opened their invitation. Opening again within `windowMs` is the same visit
      * (a double tap, a reload), so it is not counted twice. Resolves to false for an unknown code.

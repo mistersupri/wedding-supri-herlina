@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCheck, Copy, ExternalLink, Eye, FileSpreadsheet, FileText, Hash, MessageCircle, MessageSquareText, Pencil, Plus, Search, Send, SlidersHorizontal, Tag, Trash2, Undo2, Upload, Users, X } from 'lucide-react';
+import { CheckCheck, Copy, ExternalLink, Eye, EyeOff, FileSpreadsheet, FileText, Hash, MessageCircle, MessageSquareText, Pencil, Plus, Search, Send, SlidersHorizontal, Tag, Trash2, Undo2, Upload, Users, X } from 'lucide-react';
 import { cmsApi, publicApi } from '../../../lib/api.js';
 import { queryKeys } from '../../../lib/queryKeys.js';
 import { formatDateTime, guestInvitationUrl, timeAgo } from '../../../lib/format.js';
@@ -130,6 +130,14 @@ export const InvitedGuestsPanel: React.FC = () => {
   const markSent = useMutation({
     mutationFn: ({ ids: list, value }: { ids: string[]; value: boolean }) => cmsApi.invitedGuests.markSent(list, value),
     onSuccess: refresh,
+    onError,
+  });
+  const resetOpened = useMutation({
+    mutationFn: (list: string[]) => cmsApi.invitedGuests.bulk(list, { action: 'unopened' }),
+    onSuccess: (res) => {
+      refresh();
+      notify(res.count > 1 ? `${res.count} tamu dikembalikan ke belum dibuka.` : 'Status dikembalikan ke belum dibuka.');
+    },
     onError,
   });
   const remove = useMutation({
@@ -314,6 +322,9 @@ export const InvitedGuestsPanel: React.FC = () => {
             <Button variant="secondary" size="sm" disabled={bulk.isPending} onClick={() => bulk.mutate({ action: 'sent', value: false })}>
               <Undo2 className="h-4 w-4" aria-hidden="true" /> Belum kirim
             </Button>
+            <Button variant="secondary" size="sm" disabled={resetOpened.isPending} onClick={() => resetOpened.mutate(ids)}>
+              <EyeOff className="h-4 w-4" aria-hidden="true" /> Reset dibuka
+            </Button>
             <Button variant="secondary" size="sm" onClick={() => setBulkEdit({ kind: 'category', value: categories[0] ?? 'Umum' })}>
               <Tag className="h-4 w-4" aria-hidden="true" /> Kategori
             </Button>
@@ -413,6 +424,7 @@ export const InvitedGuestsPanel: React.FC = () => {
                           { label: 'Ubah', icon: <Pencil className="h-4 w-4" aria-hidden="true" />, onSelect: () => setEditing({ guest: g }) },
                           ...(wa ? [{ label: copied === g.id ? 'Pesan tersalin' : 'Salin pesan', icon: <Copy className="h-4 w-4" aria-hidden="true" />, onSelect: () => copy(inviteMessage(g), g.id) }] : []),
                           { label: g.invitationSent ? 'Batalkan terkirim' : 'Tandai terkirim', icon: <CheckCheck className="h-4 w-4" aria-hidden="true" />, onSelect: () => markSent.mutate({ ids: [g.id], value: !g.invitationSent }) },
+                          ...(g.firstOpenedAt ? [{ label: 'Reset status dibuka', icon: <EyeOff className="h-4 w-4" aria-hidden="true" />, onSelect: () => resetOpened.mutate([g.id]) }] : []),
                           { label: 'Buka undangan', icon: <ExternalLink className="h-4 w-4" aria-hidden="true" />, href: guestInvitationUrl(g) },
                           { label: 'Hapus', icon: <Trash2 className="h-4 w-4" aria-hidden="true" />, onSelect: () => setToDelete(g), danger: true, separated: true },
                         ]}
