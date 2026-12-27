@@ -270,22 +270,39 @@
 .cam-look[aria-checked='true'] canvas {
   outline-color: var(--cam-accent);
 }
+.cam-look {
+  position: relative;
+}
+/* Labels sit on the thumbnail itself, so the row stays one thumbnail tall. */
 .cam-look-code {
+  background: #000a;
+  border-radius: 4px;
   color: var(--cam-accent);
-  display: block;
   font:
-    15px/1 VT323,
+    13px/1 VT323,
     ui-monospace,
     monospace;
-  margin-top: 6px;
-  min-height: 14px;
+  left: 4px;
+  padding: 2px 4px;
+  position: absolute;
+  top: 4px;
+}
+.cam-look-code:empty {
+  display: none;
 }
 .cam-look-name {
-  color: var(--cam-soft);
-  display: block;
-  font-size: 11px;
+  background: linear-gradient(transparent, #000c);
+  border-radius: 0 0 8px 8px;
+  bottom: 0;
+  color: #fff;
+  font-size: 10px;
+  left: 0;
   line-height: 1.2;
   overflow: hidden;
+  padding: 10px 3px 4px;
+  position: absolute;
+  right: 0;
+  text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

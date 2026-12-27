@@ -470,12 +470,11 @@ const EffectPanel: React.FC<{
   onPick: (value: number) => void;
 }> = ({ label, hint, count, value, source, recipe, field, onPick }) => (
   <div className="cam-panel">
-    <div className="cam-looks no-scrollbar" role="radiogroup" aria-label={label}>
+    <div className="cam-looks no-scrollbar" role="radiogroup" aria-label={label} title={hint}>
       {Array.from({ length: count + 1 }, (_, i) => (
         <EffectThumb key={i} index={i} source={source} recipe={recipe} field={field} active={value === i} onPick={() => onPick(value === i ? 0 : i)} />
       ))}
     </div>
-    <p className="cam-hint mt-1.5">{hint}</p>
   </div>
 );
 
