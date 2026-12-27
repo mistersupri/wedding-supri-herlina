@@ -58,7 +58,8 @@ export function photoMomentService(d: Deps) {
     const slug = clean(input.guestSlug, 8).toUpperCase();
     const name = clean(input.guestName, 60);
     // The code from the invitation link wins; without one, the name alone is enough: it is matched to the guest list.
-    const guest = slug ? await d.guests.findBySlug(slug) : await guestByName(name);
+    // Under ANYONE a typed name stays a plain name; only the invited-only rule needs it matched to the guest list.
+    const guest = slug ? await d.guests.findBySlug(slug) : settings.access === 'INVITED' ? await guestByName(name) : null;
     if (guest) {
       if (settings.requireCheckIn && !guest.isCheckedIn) {
         throw new HttpError(403, 'Kamera terbuka setelah Anda tercatat hadir. Konfirmasi kehadiran Anda atau lapor ke meja penerima tamu.', 'CHECK_IN_REQUIRED');
@@ -75,7 +76,7 @@ export function photoMomentService(d: Deps) {
   /** Viewer for read-only requests: never throws, unknown viewers just see the public feed. */
   async function viewer(guestName: string, guestSlug: string, settings: CameraSettings): Promise<MomentIdentity | undefined> {
     const slug = guestSlug.trim().toUpperCase();
-    const guest = slug ? await d.guests.findBySlug(slug) : await guestByName(guestName);
+    const guest = slug ? await d.guests.findBySlug(slug) : settings.access === 'INVITED' ? await guestByName(guestName) : null;
     if (guest) return { name: guest.name, slug: guest.slug };
     // A typed name proves nothing, so it only counts where the couple lets anyone take part; otherwise anyone could
     // type another guest's name and see their photos that are still waiting for approval.
