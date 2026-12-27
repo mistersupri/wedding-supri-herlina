@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useInvitation } from '../../InvitationContext.js';
 import { useGuestbook } from '../../hooks/useGuestbook.js';
+import { WishPager } from '../../../../components/wedding/WishPager.js';
 import { useCountdown } from '../../../../hooks/useCountdown.js';
 import { useCopy } from '../../../../hooks/useCopy.js';
 import { formatLongDate } from '../../../../lib/format.js';
@@ -209,14 +210,24 @@ const Events: React.FC<{ onUnlock: () => void }> = ({ onUnlock }) => {
   );
 };
 
+const WISH_PAGE = 6;
+
 const Rsvp: React.FC = () => {
   const { wishes } = useGuestbook();
+  const [page, setPage] = useState(1);
+  const top = useRef<HTMLUListElement>(null);
+  const pages = Math.max(1, Math.ceil(wishes.length / WISH_PAGE));
+  const current = Math.min(page, pages);
+  const go = (n: number) => {
+    setPage(n);
+    top.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
   return (
     <>
       <TemplateRsvp prefix="ch" submitLabel="Kirim surat" confettiColors={['#E3928A', '#FFD85E', '#587957']} />
       {wishes.length > 0 && (
-        <ul className="ch-wishes" aria-label="Ucapan tamu">
-          {wishes.slice(0, 20).map((w) => (
+        <ul className="ch-wishes" aria-label="Ucapan tamu" ref={top}>
+          {wishes.slice((current - 1) * WISH_PAGE, current * WISH_PAGE).map((w) => (
             <li key={w.id}>
               <strong>{w.guestName}</strong>
               <p>{w.message}</p>
@@ -226,6 +237,7 @@ const Rsvp: React.FC = () => {
           ))}
         </ul>
       )}
+      <WishPager page={current} pages={pages} onPage={go} colors={{ fg: 'var(--ink)', activeBg: 'var(--green)', activeFg: '#fffaf0', font: 'var(--rounded)' }} />
     </>
   );
 };

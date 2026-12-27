@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useInvitation } from '../../InvitationContext.js';
 import { useGuestbook } from '../../hooks/useGuestbook.js';
+import { WishPager } from '../../../../components/wedding/WishPager.js';
 import { useCountdown } from '../../../../hooks/useCountdown.js';
 import { useCopy } from '../../../../hooks/useCopy.js';
 import { dateParts, formatLongDate } from '../../../../lib/format.js';
@@ -400,16 +401,25 @@ const Gifts: React.FC = () => {
   );
 };
 
+const PRINT_PAGE = 6;
+
 /** Wishes come out of the machine as narrow printed strips. */
 const PrintedWishes: React.FC = () => {
   const { wishes, isLoading } = useGuestbook();
-  const [limit, setLimit] = useState(6);
+  const [page, setPage] = useState(1);
+  const top = useRef<HTMLUListElement>(null);
   if (isLoading) return <p className="bf-center bf-lead">Memuat ucapan...</p>;
   if (!wishes.length) return <p className="bf-center bf-empty">Belum ada strip yang tercetak. Jadi yang pertama, yuk!</p>;
+  const pages = Math.ceil(wishes.length / PRINT_PAGE);
+  const current = Math.min(page, pages);
+  const go = (n: number) => {
+    setPage(n);
+    top.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
   return (
     <>
-      <ul className="bf-prints">
-        {wishes.slice(0, limit).map((w, i) => (
+      <ul className="bf-prints" ref={top}>
+        {wishes.slice((current - 1) * PRINT_PAGE, current * PRINT_PAGE).map((w, i) => (
           <li key={w.id} className="bf-print" style={{ rotate: `${(i % 3) - 1}deg` }}>
             <p className="bf-print-head">*** {w.guestName} ***</p>
             <p className="bf-print-rel">{w.relationship}</p>
@@ -419,13 +429,7 @@ const PrintedWishes: React.FC = () => {
           </li>
         ))}
       </ul>
-      {wishes.length > limit && (
-        <div className="bf-btns">
-          <button type="button" className="bf-btn" onClick={() => setLimit((n) => n + 6)}>
-            Cetak lebih banyak
-          </button>
-        </div>
-      )}
+      <WishPager page={current} pages={pages} onPage={go} colors={{ fg: 'var(--ink)', activeBg: 'var(--ink)', activeFg: 'var(--wall)', font: 'var(--mono)' }} />
     </>
   );
 };

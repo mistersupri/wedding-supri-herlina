@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useDebounce } from '../../../hooks/useDebounce.js';
 import { formatDateTime } from '../../../lib/format.js';
 import { Input, Select } from '../../ui/Field.js';
 import { StatusChip } from '../../ui/StatusChip.js';
+import { Pagination } from '../../ui/Pagination.js';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/StateView.js';
 import type { AttendanceStatus, GuestWish } from '@shared/types';
 
@@ -19,7 +20,8 @@ interface WishListProps {
 export const WishList: React.FC<WishListProps> = ({ wishes, isLoading, isError, onRetry }) => {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<AttendanceStatus | 'ALL'>('ALL');
-  const [visible, setVisible] = useState(PAGE);
+  const [page, setPage] = useState(1);
+  const top = useRef<HTMLDivElement>(null);
   const q = useDebounce(search, 250).trim().toLowerCase();
 
   const filtered = useMemo(
@@ -32,11 +34,14 @@ export const WishList: React.FC<WishListProps> = ({ wishes, isLoading, isError, 
     [wishes, status, q],
   );
 
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE));
+  const current = Math.min(page, pages);
+
   if (isLoading) return <LoadingState label="Memuat ucapan..." />;
   if (isError) return <ErrorState title="Ucapan belum bisa dimuat." onRetry={onRetry} />;
 
   return (
-    <div>
+    <div ref={top} className="scroll-mt-4">
       <div className="flex flex-col gap-2 sm:flex-row">
         <label className="relative flex-1">
           <span className="sr-only">Cari ucapan</span>
@@ -45,7 +50,7 @@ export const WishList: React.FC<WishListProps> = ({ wishes, isLoading, isError, 
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
-              setVisible(PAGE);
+              setPage(1);
             }}
             placeholder="Cari nama atau isi ucapan"
             className="pl-9"
@@ -57,7 +62,7 @@ export const WishList: React.FC<WishListProps> = ({ wishes, isLoading, isError, 
             value={status}
             onChange={(e) => {
               setStatus(e.target.value as AttendanceStatus | 'ALL');
-              setVisible(PAGE);
+              setPage(1);
             }}
           >
             <option value="ALL">Semua</option>
@@ -75,7 +80,7 @@ export const WishList: React.FC<WishListProps> = ({ wishes, isLoading, isError, 
         />
       ) : (
         <ul className="mt-6 divide-y divide-line">
-          {filtered.slice(0, visible).map((w) => (
+          {filtered.slice((current - 1) * PAGE, current * PAGE).map((w) => (
             <li key={w.id} className="py-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -109,15 +114,17 @@ export const WishList: React.FC<WishListProps> = ({ wishes, isLoading, isError, 
         </ul>
       )}
 
-      {visible < filtered.length && (
-        <button
-          type="button"
-          onClick={() => setVisible((v) => v + PAGE)}
-          className="mt-2 min-h-11 w-full rounded-sm border border-field text-sm font-semibold hover:bg-paper"
-        >
-          Tampilkan ucapan lain ({filtered.length - visible})
-        </button>
-      )}
+      <div className="mt-6 flex justify-center">
+        <Pagination
+          page={current}
+          pages={pages}
+          onPage={(n) => {
+            setPage(n);
+            top.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          }}
+          label="Halaman ucapan"
+        />
+      </div>
     </div>
   );
 };

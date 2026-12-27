@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useInvitation } from '../../InvitationContext.js';
 import { useGuestbook } from '../../hooks/useGuestbook.js';
+import { WishPager } from '../../../../components/wedding/WishPager.js';
 import { useCountdown } from '../../../../hooks/useCountdown.js';
 import { useCopy } from '../../../../hooks/useCopy.js';
 import { dateParts, formatLongDate } from '../../../../lib/format.js';
@@ -340,13 +341,22 @@ const Gifts: React.FC = () => {
   );
 };
 
+const WISH_PAGE = 6;
+
 /** Wishes pinned up as small paper cards, each rising in as it arrives. */
 const Wishes: React.FC = () => {
   const { wishes, isLoading } = useGuestbook();
-  const [limit, setLimit] = useState(6);
+  const [page, setPage] = useState(1);
+  const top = useRef<HTMLHeadingElement>(null);
+  const pages = Math.max(1, Math.ceil(wishes.length / WISH_PAGE));
+  const current = Math.min(page, pages);
+  const go = (n: number) => {
+    setPage(n);
+    top.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
   return (
     <div className="gk-wrap gk-wish-block">
-      <h3 className="gk-wishes-title gk-rv">Ucapan dari yang lain</h3>
+      <h3 ref={top} className="gk-wishes-title gk-rv">Ucapan dari yang lain</h3>
       {isLoading ? (
         <p className="gk-muted">Memuat ucapan...</p>
       ) : wishes.length === 0 ? (
@@ -354,7 +364,7 @@ const Wishes: React.FC = () => {
       ) : (
         <>
           <ul className="gk-wishes">
-            {wishes.slice(0, limit).map((w) => (
+            {wishes.slice((current - 1) * WISH_PAGE, current * WISH_PAGE).map((w) => (
               <li key={w.id}>
                 <b>{w.guestName}</b>
                 <em>{w.relationship}</em>
@@ -366,13 +376,7 @@ const Wishes: React.FC = () => {
               </li>
             ))}
           </ul>
-          {wishes.length > limit && (
-            <div className="gk-btns">
-              <button type="button" className="gk-btn" onClick={() => setLimit((n) => n + 6)}>
-                Lihat lebih banyak
-              </button>
-            </div>
-          )}
+          <WishPager page={current} pages={pages} onPage={go} colors={{ fg: 'var(--cream)', activeBg: 'var(--cream)', activeFg: 'var(--bg-2)', font: 'var(--serif)' }} />
         </>
       )}
     </div>

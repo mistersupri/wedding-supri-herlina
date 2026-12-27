@@ -1,0 +1,40 @@
+.wp-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin: 26px auto 0;
+  color: var(--wp-fg);
+  font-family: var(--wp-font);
+}
+.wp-pager button,
+.wp-pager span {
+  min-width: 34px;
+  height: 38px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  color: inherit;
+}
+.wp-pager button {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.wp-pager button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--wp-fg) 16%, transparent);
+}
+.wp-pager button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.wp-pager button.is-on,
+.wp-pager button.is-on:hover:not(:disabled) {
+  background: var(--wp-on-bg);
+  color: var(--wp-on-fg);
+}
