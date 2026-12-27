@@ -119,6 +119,8 @@ export interface ThemeSettings {
   countdownTarget: string;
   /** Photo behind the countdown (Layar Perak). Blank: the template's own background. */
   countdownImage?: string;
+  /** Picture in the link preview of chat apps. Blank: the cover photo, else a portrait. */
+  shareImage?: string;
   whatsappNumber: string;
   whatsappTemplate: string;
 }

@@ -29,7 +29,7 @@ const COUPLE_KEYS: (keyof CoupleProfile)[] = [
   'heroImage', 'heroVideoUrl', 'heroMediaType', 'heroSlides', 'texts', 'quoteText', 'quoteSource',
 ];
 const THEME_KEYS: (keyof ThemeSettings)[] = [
-  'templateId', 'themeColor', 'musicUrl', 'musicTitle', 'weddingDate', 'countdownTarget', 'countdownImage', 'whatsappNumber', 'whatsappTemplate',
+  'templateId', 'themeColor', 'musicUrl', 'musicTitle', 'weddingDate', 'countdownTarget', 'countdownImage', 'shareImage', 'whatsappNumber', 'whatsappTemplate',
 ];
 
 export const MAX_HERO_SLIDES = 5;
@@ -144,6 +144,10 @@ export function invitationService(d: Deps) {
         input.countdownImage = input.countdownImage.trim();
         if (input.countdownImage && !MEDIA_URL.test(input.countdownImage)) throw new HttpError(400, 'Foto latar hitung mundur tidak valid.');
       }
+      if (typeof input.shareImage === 'string') {
+        input.shareImage = input.shareImage.trim();
+        if (input.shareImage && !MEDIA_URL.test(input.shareImage)) throw new HttpError(400, 'Foto pratinjau tautan tidak valid.');
+      }
       for (const key of ['weddingDate', 'countdownTarget'] as const) {
         if (input[key] && Number.isNaN(new Date(input[key]!).getTime())) throw new HttpError(400, 'Tanggal tidak valid.');
       }
@@ -157,14 +161,14 @@ export function invitationService(d: Deps) {
       return { stats, counts: { eventsCount, galleryCount, storiesCount, giftsCount }, recentGuests, pendingMoments };
     },
 
-    /** What a chat app needs to preview the link: the couple, the date and a picture. Reads one row only. */
+    /** What a chat app needs to preview the link: the couple, the date and a picture (the chosen one, else the cover). Reads one row only. */
     async shareInfo() {
       const inv = await core();
       return {
         groomShortName: inv.groomShortName,
         brideShortName: inv.brideShortName,
         weddingDate: inv.weddingDate,
-        image: inv.heroImage || inv.bridePhoto || inv.groomPhoto || '',
+        image: inv.shareImage || inv.heroImage || inv.bridePhoto || inv.groomPhoto || '',
       };
     },
 

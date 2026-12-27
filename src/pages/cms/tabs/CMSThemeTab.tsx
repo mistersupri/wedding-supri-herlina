@@ -157,6 +157,21 @@ export const CMSThemeTab: React.FC = () => {
           </Panel>
         )}
 
+        <Panel title="Foto pratinjau tautan" description="Foto yang muncul saat link undangan dikirim lewat WhatsApp dan aplikasi chat lainnya. Kosongkan untuk memakai foto sampul.">
+          <MediaField
+            label="Foto pratinjau"
+            category="general"
+            kinds={['image']}
+            aspect="landscape"
+            maxDimension={1200}
+            crop
+            noUrl={false}
+            value={form.shareImage || ''}
+            onChange={(url) => set('shareImage', url)}
+            hint="Foto lanskap 1200×630 px paling pas. Wajah di tengah gambar agar tidak terpotong. WhatsApp menyimpan pratinjau lama, jadi link yang sudah pernah dikirim bisa tetap menampilkan foto lama."
+          />
+        </Panel>
+
         <Panel title="Tanggal">
           <div className="space-y-4">
             <Field label="Tanggal & jam pernikahan" error={errors.weddingDate} hint="Tampil di sampul dan dipakai untuk Google Calendar.">
