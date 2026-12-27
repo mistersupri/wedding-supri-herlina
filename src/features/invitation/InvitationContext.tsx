@@ -74,6 +74,17 @@ export function useVerifiedGuest() {
   return guest;
 }
 
+/** Shown instead of the invitation when it is tied to another device (single-device rule). */
+const DeviceLocked: React.FC<{ names: string; message: string }> = ({ names, message }) => (
+  <main className="flex min-h-dvh items-center justify-center bg-[#f4ecde] px-6 py-10 text-[#3b2e25]">
+    <div className="w-full max-w-md rounded-md bg-white/70 p-7 text-center shadow">
+      <p className="text-sm font-semibold tracking-wide">Undangan pernikahan {names}</p>
+      <h1 className="mt-2 font-display text-2xl leading-tight">Undangan ini sudah dibuka di perangkat lain</h1>
+      <p className="mt-3 text-[15px] leading-relaxed">{message || 'Undangan pribadi ini hanya bisa dibuka di satu perangkat. Hubungi mempelai agar bisa dibuka di perangkat ini.'}</p>
+    </div>
+  </main>
+);
+
 /**
  * Everything a template needs to render one invitation: the data, who is reading,
  * the cover state, the guest pass and background music. Templates only read from here.
@@ -222,7 +233,7 @@ export const InvitationProvider: React.FC<{ invitation: InvitationData; children
 
   return (
     <InvitationContext.Provider value={value}>
-      {children}
+      {access.deviceLocked ? <DeviceLocked names={names} message={access.deviceLockedMessage} /> : children}
       {invitation.musicUrl && (
         <audio
           ref={audioRef}

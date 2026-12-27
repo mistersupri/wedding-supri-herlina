@@ -30,6 +30,7 @@ const toDomain = (r: Row): InvitationCore => ({
   musicTitle: r.musicTitle,
   countdownImage: r.countdownImage,
   shareImage: r.shareImage,
+  singleDevice: r.singleDevice,
   whatsappNumber: r.whatsappNumber,
   whatsappTemplate: r.whatsappTemplate,
   templateId: r.templateId as TemplateId,

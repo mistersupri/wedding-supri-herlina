@@ -7,7 +7,6 @@ import { coupleNames } from '../lib/format.js';
 import { readLocal, writeLocal } from '../lib/guestSession.js';
 import { useThemePreset } from '../lib/theme.js';
 import { useGuestAccess } from '../features/invitation/hooks/useGuestAccess.js';
-import { useUnlockForm } from '../features/invitation/hooks/useUnlockForm.js';
 import { MomentsFeed } from '../features/moments/MomentsFeed.js';
 import { buttonClass } from '../components/ui/Button.js';
 import { Field, Input } from '../components/ui/Field.js';
@@ -28,10 +27,11 @@ export const PhotoMomentsPage: React.FC = () => {
   const navigate = useNavigate();
   const { data: invitation } = useQuery({ queryKey: queryKeys.invitation, queryFn: publicApi.invitation });
   const camera = useQuery({ queryKey: queryKeys.cameraConfig, queryFn: publicApi.cameraConfig });
-  const { guest, isChecking, unlock } = useGuestAccess();
-  const unlockForm = useUnlockForm(unlock);
+  const { guest, isChecking } = useGuestAccess();
   const [name, setName] = useState(() => readLocal<string>(NAME_KEY, ''));
   const [draftName, setDraftName] = useState('');
+  const [entering, setEntering] = useState(false);
+  const [enterError, setEnterError] = useState('');
   const [passOpen, setPassOpen] = useState(false);
   useThemePreset(invitation);
 
@@ -61,7 +61,7 @@ export const PhotoMomentsPage: React.FC = () => {
   const identity: MomentIdentity | null =
     guest && (!requireCheckIn || guest.isCheckedIn)
       ? { name: guest.name, slug: guest.slug }
-      : access === 'ANYONE' && name
+      : name
         ? { name }
         : null;
 
@@ -103,48 +103,32 @@ export const PhotoMomentsPage: React.FC = () => {
             </Link>
           </div>
         ) : (
-          <>
-            <form onSubmit={unlockForm.submit} className="flex flex-col gap-3">
-              <Field label="Kode undangan" error={unlockForm.error} hint="4 huruf atau angka di pesan undangan Anda.">
-                {(p) => (
-                  <Input
-                    {...p}
-                    value={unlockForm.code}
-                    onChange={(e) => unlockForm.setCode(e.target.value)}
-                    maxLength={4}
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    placeholder="R7K2"
-                    className="display-numeral text-center text-xl tracking-[0.3em]"
-                  />
-                )}
-              </Field>
-              <button type="submit" className={buttonClass('primary')} disabled={unlockForm.busy}>
-                Masuk dengan kode
-              </button>
-            </form>
-            {access === 'ANYONE' && (
-              <form
-                className="mt-6 flex flex-col gap-3 border-t border-line pt-6"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const clean = draftName.trim().slice(0, 60);
-                  if (!clean) return;
-                  writeLocal(NAME_KEY, clean);
-                  setName(clean);
-                }}
-              >
-                <Field label="Atau cukup tulis nama Anda">
-                  {(p) => (
-                    <Input {...p} value={draftName} onChange={(e) => setDraftName(e.target.value)} placeholder="Nama yang tampil di foto" />
-                  )}
-                </Field>
-                <button type="submit" className={buttonClass('secondary')} disabled={!draftName.trim()}>
-                  Masuk dengan nama
-                </button>
-              </form>
-            )}
-          </>
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const typed = draftName.trim().slice(0, 60);
+              if (!typed || entering) return;
+              setEntering(true);
+              setEnterError('');
+              try {
+                const confirmed = await publicApi.enterMoments(typed);
+                writeLocal(NAME_KEY, confirmed);
+                setName(confirmed);
+              } catch (err) {
+                setEnterError((err as Error).message);
+              } finally {
+                setEntering(false);
+              }
+            }}
+          >
+            <Field label="Nama Anda" error={enterError} hint={access === 'ANYONE' ? 'Nama ini yang tampil di foto.' : 'Tulis nama seperti di undangan.'}>
+              {(p) => <Input {...p} value={draftName} onChange={(e) => setDraftName(e.target.value)} placeholder="Nama lengkap" autoComplete="name" maxLength={60} />}
+            </Field>
+            <button type="submit" className={buttonClass('primary')} disabled={!draftName.trim() || entering}>
+              Masuk
+            </button>
+          </form>
         )}
       </div>
       {guest && <GuestPassModal open={passOpen} onClose={() => setPassOpen(false)} guest={guest} coupleNames={names} selfCheckIn={selfCheckIn} />}

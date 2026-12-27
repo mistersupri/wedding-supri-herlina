@@ -68,6 +68,8 @@ model Invitation {
   countdownImage   String    @default("")
   /// Picture shown when the link is shared in a chat app. Blank: the cover photo, else a portrait.
   shareImage       String    @default("")
+  /// Each guest's personal invitation opens on one device only (the first one that opens it).
+  singleDevice     Boolean   @default(false)
   whatsappNumber   String
   whatsappTemplate String
   templateId       String    @default("nusantara")
@@ -158,6 +160,9 @@ model InvitedGuest {
   lastOpenedAt     DateTime?
   /// Distinct visits that opened the cover (reopening within a minute counts once).
   openCount        Int            @default(0)
+  /// The device a guest's invitation is tied to while the single-device rule is on. Empty until the first visit.
+  deviceId         String         @default("")
+  deviceBoundAt    DateTime?
   /// Last WhatsApp reminder the couple sent this guest, and how many so far.
   isCheckedIn      Boolean        @default(false)
   checkInTime      DateTime?

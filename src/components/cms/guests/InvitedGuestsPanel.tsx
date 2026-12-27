@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCheck, Copy, ExternalLink, Eye, EyeOff, FileSpreadsheet, FileText, Hash, MessageCircle, MessageSquareText, Pencil, Plus, Search, Send, SlidersHorizontal, Tag, Trash2, Undo2, Upload, Users, X } from 'lucide-react';
+import { CheckCheck, Copy, Smartphone, ExternalLink, Eye, EyeOff, FileSpreadsheet, FileText, Hash, MessageCircle, MessageSquareText, Pencil, Plus, Search, Send, SlidersHorizontal, Tag, Trash2, Undo2, Upload, Users, X } from 'lucide-react';
 import { cmsApi, publicApi } from '../../../lib/api.js';
 import { queryKeys } from '../../../lib/queryKeys.js';
 import { formatDateTime, guestInvitationUrl, timeAgo } from '../../../lib/format.js';
@@ -9,6 +9,7 @@ import { buildXlsx } from '../../../lib/xlsx.js';
 import { useDebounce } from '../../../hooks/useDebounce.js';
 import { useCopy } from '../../../hooks/useCopy.js';
 import { Stat } from '../CmsPage.js';
+import { SingleDeviceToggle } from './SingleDeviceToggle.js';
 import { useToast } from '../Toast.js';
 import { InviteQueueModal, InviteTemplateModal, type QueueJob } from './InviteSender.js';
 import { GuestImportModal } from './GuestImportModal.js';
@@ -140,6 +141,14 @@ export const InvitedGuestsPanel: React.FC = () => {
     },
     onError,
   });
+  const resetDevice = useMutation({
+    mutationFn: (list: string[]) => cmsApi.invitedGuests.bulk(list, { action: 'resetDevice' }),
+    onSuccess: (res) => {
+      refresh();
+      notify(res.count > 1 ? `${res.count} tamu bisa membuka undangan di perangkat baru.` : 'Perangkat dilepas. Tamu bisa membuka undangan di perangkat baru.');
+    },
+    onError,
+  });
   const remove = useMutation({
     mutationFn: cmsApi.invitedGuests.remove,
     onSuccess: () => {
@@ -220,6 +229,7 @@ export const InvitedGuestsPanel: React.FC = () => {
 
   return (
     <div>
+      <SingleDeviceToggle onChanged={refresh} />
       {stats && (
         <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
           <Stat label="Undangan" value={stats.totalInvited} detail={`${stats.totalPaxAllocated} kursi`} />
@@ -322,6 +332,9 @@ export const InvitedGuestsPanel: React.FC = () => {
             <Button variant="secondary" size="sm" disabled={bulk.isPending} onClick={() => bulk.mutate({ action: 'sent', value: false })}>
               <Undo2 className="h-4 w-4" aria-hidden="true" /> Belum kirim
             </Button>
+            <Button variant="secondary" size="sm" disabled={resetDevice.isPending} onClick={() => resetDevice.mutate(ids)}>
+              <Smartphone className="h-4 w-4" aria-hidden="true" /> Reset perangkat
+            </Button>
             <Button variant="secondary" size="sm" disabled={resetOpened.isPending} onClick={() => resetOpened.mutate(ids)}>
               <EyeOff className="h-4 w-4" aria-hidden="true" /> Reset dibuka
             </Button>
@@ -391,6 +404,13 @@ export const InvitedGuestsPanel: React.FC = () => {
                         ) : (
                           g.invitationSent && <Chip tone="neutral">Belum dibuka</Chip>
                         )}
+                        {g.deviceBound && (
+                          <span title="Undangan terkunci ke perangkat pertama yang membukanya">
+                            <Chip tone="neutral">
+                              <Smartphone className="mr-1 h-3.5 w-3.5" aria-hidden="true" />1 perangkat
+                            </Chip>
+                          </span>
+                        )}
                         {g.rsvp ? <StatusChip status={g.rsvp} suffix="RSVP" /> : g.firstOpenedAt && <Chip tone="maybe">Belum RSVP</Chip>}
                       </div>
                       {g.organization && <p className="mt-0.5 text-sm break-words text-ink">{g.organization}</p>}
@@ -424,6 +444,7 @@ export const InvitedGuestsPanel: React.FC = () => {
                           { label: 'Ubah', icon: <Pencil className="h-4 w-4" aria-hidden="true" />, onSelect: () => setEditing({ guest: g }) },
                           ...(wa ? [{ label: copied === g.id ? 'Pesan tersalin' : 'Salin pesan', icon: <Copy className="h-4 w-4" aria-hidden="true" />, onSelect: () => copy(inviteMessage(g), g.id) }] : []),
                           { label: g.invitationSent ? 'Batalkan terkirim' : 'Tandai terkirim', icon: <CheckCheck className="h-4 w-4" aria-hidden="true" />, onSelect: () => markSent.mutate({ ids: [g.id], value: !g.invitationSent }) },
+                          ...(g.deviceBound ? [{ label: 'Reset perangkat', icon: <Smartphone className="h-4 w-4" aria-hidden="true" />, onSelect: () => resetDevice.mutate([g.id]) }] : []),
                           ...(g.firstOpenedAt ? [{ label: 'Reset status dibuka', icon: <EyeOff className="h-4 w-4" aria-hidden="true" />, onSelect: () => resetOpened.mutate([g.id]) }] : []),
                           { label: 'Buka undangan', icon: <ExternalLink className="h-4 w-4" aria-hidden="true" />, href: guestInvitationUrl(g) },
                           { label: 'Hapus', icon: <Trash2 className="h-4 w-4" aria-hidden="true" />, onSelect: () => setToDelete(g), danger: true, separated: true },

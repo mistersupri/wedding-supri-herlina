@@ -121,8 +121,9 @@ export function wishRepository(db: Db) {
 // --- Invited guests (4-character codes) ---
 
 type InvitedRow = Awaited<ReturnType<Db['invitedGuest']['create']>>;
-const toInvited = (r: InvitedRow): InvitedGuest => ({
+const toInvited = ({ deviceId, deviceBoundAt: _bound, ...r }: InvitedRow): InvitedGuest => ({
   ...r,
+  deviceBound: deviceId !== '',
   invitationSentAt: iso(r.invitationSentAt),
   firstOpenedAt: iso(r.firstOpenedAt),
   lastOpenedAt: iso(r.lastOpenedAt),
@@ -178,6 +179,15 @@ export function invitedGuestRepository(db: Db) {
       // Keep the first "sent" time when a guest is marked again.
       await db.invitedGuest.updateMany({ where: { ...where, invitationSentAt: null }, data: { invitationSentAt: new Date() } });
       return (await db.invitedGuest.updateMany({ where, data: { invitationSent: true } })).count;
+    },
+    /** Ties the invitation to a device, only if it is still free (or already this device). False when another device holds it. */
+    async bindDevice(id: string, deviceId: string): Promise<boolean> {
+      const claimed = await db.invitedGuest.updateMany({ where: { id, deviceId: '' }, data: { deviceId, deviceBoundAt: new Date() } });
+      if (claimed.count) return true;
+      return (await db.invitedGuest.count({ where: { id, deviceId } })) > 0;
+    },
+    async resetDevice(ids: string[]): Promise<number> {
+      return (await db.invitedGuest.updateMany({ where: { id: { in: ids } }, data: { deviceId: '', deviceBoundAt: null } })).count;
     },
     /** Back to "never opened": the first and last time and the visit count are cleared. */
     async resetOpened(ids: string[]): Promise<number> {

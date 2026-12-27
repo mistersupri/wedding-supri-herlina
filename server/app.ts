@@ -44,7 +44,8 @@ export function createServices(db: Db) {
   const invitedGuests = invitedGuestRepository(db);
   const cameraSettings = cameraSettingRepository(db);
 
-  const guestsService = guestService(invitedGuests, wishes.statusBySlug);
+  const invitationRepo = invitationRepository(db);
+  const guestsService = guestService(invitedGuests, wishes.statusBySlug, async () => (await invitationRepo.get())?.singleDevice === true);
   const attendanceSettings = attendanceSettingRepository(db);
   const attendance = attendanceService({ settings: attendanceSettings, guests: invitedGuests, guestService: guestsService });
 
@@ -52,7 +53,7 @@ export function createServices(db: Db) {
     content,
     attendance,
     invitation: invitationService({
-      invitation: invitationRepository(db),
+      invitation: invitationRepo,
       wishes,
       cameraSettings,
       attendanceRules: attendance.publicRules,

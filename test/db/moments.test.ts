@@ -132,4 +132,13 @@ describe('photos waiting for approval stay private', () => {
     await moments().saveSettings({ access: 'INVITED' });
     expect((await seen()).data).toHaveLength(0);
   });
+
+  it('lets an invited guest in by name alone, matching the guest list', async () => {
+    await ctx.services.guests.create({ name: 'Budi Santoso', slug: 'BUDI' });
+    await moments().saveSettings({ access: 'INVITED', requireCheckIn: false });
+    await expect(moments().enter({ guestName: 'budi santoso' })).resolves.toEqual({ name: 'Budi Santoso' });
+    await expect(photo('budi santoso')).resolves.toBeTruthy();
+    await expect(moments().enter({ guestName: 'Orang Asing' })).rejects.toMatchObject({ status: 403 });
+    await expect(photo('Orang Asing')).rejects.toMatchObject({ status: 403 });
+  });
 });

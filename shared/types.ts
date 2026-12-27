@@ -121,6 +121,8 @@ export interface ThemeSettings {
   countdownImage?: string;
   /** Picture in the link preview of chat apps. Blank: the cover photo, else a portrait. */
   shareImage?: string;
+  /** Each guest's invitation opens on one device only. */
+  singleDevice?: boolean;
   whatsappNumber: string;
   whatsappTemplate: string;
 }
@@ -185,6 +187,8 @@ export interface InvitedGuest {
   lastOpenedAt?: string | null;
   /** How many separate visits opened the cover. */
   openCount?: number;
+  /** Whether the invitation is tied to a device (single-device rule). Only in the CMS list. */
+  deviceBound?: boolean;
   /** The guest's RSVP answer from the guest book, or null when they have not answered. Only in the CMS list. */
   rsvp?: AttendanceStatus | null;
   isCheckedIn: boolean;
@@ -207,6 +211,8 @@ export interface GuestAccessVerification {
   offline?: boolean;
   /** The server itself answered about this code (accepted or refused). False for errors, rate limits, and no signal. */
   answered?: boolean;
+  /** The single-device rule refused this code: the invitation is tied to another device. */
+  deviceLocked?: boolean;
 }
 
 export interface PhotoMoment {
@@ -379,7 +385,9 @@ export type GuestBulkAction =
   | { action: 'pax'; value: number }
   | { action: 'table'; value: string }
   /** Back to "not opened yet": the open times and count are cleared. */
-  | { action: 'unopened' };
+  | { action: 'unopened' }
+  /** Frees the device the invitation was tied to, so the next device to open it takes its place. */
+  | { action: 'resetDevice' };
 
 export type InvitedGuestInput = Partial<
   Pick<InvitedGuest, 'slug' | 'phone' | 'instagram' | 'category' | 'pax' | 'tableNumber' | 'organization' | 'customNote' | 'invitationSent'>

@@ -97,6 +97,8 @@ export function guestService(
   repo: ReturnType<typeof invitedGuestRepository>,
   /** RSVP answers by invitation code, for the "who has not answered" filters. */
   rsvpBySlug: () => Promise<Map<string, AttendanceStatus>> = async () => new Map(),
+  /** Whether the single-device rule is on. */
+  singleDevice: () => Promise<boolean> = async () => false,
 ) {
   const stats = (guests: InvitedGuest[]): PresensiStats => {
     const s: PresensiStats = { totalInvited: guests.length, totalPaxAllocated: 0, totalCheckedIn: 0, totalActualPax: 0, totalRemaining: 0, totalSouvenirsGiven: 0 };
@@ -114,13 +116,24 @@ export function guestService(
   const mustFind = async (id: string) => (await repo.findById(id)) ?? Promise.reject(notFound('Tamu tidak ditemukan.'));
 
   return {
-    async verify(code: string) {
+    /** With the single-device rule on, the first device to verify a code keeps it; any other device is refused. */
+    async verify(code: string, deviceId = '') {
       const clean = code.trim().toUpperCase();
       if (clean.length !== 4) return { isValid: false, guest: null, message: 'Kode undangan terdiri dari 4 karakter.' };
       const guest = await repo.findBySlug(clean);
-      return guest
-        ? { isValid: true, guest: toPublicGuest(guest), message: `Selamat datang, ${guest.name}.` }
-        : { isValid: false, guest: null, message: 'Kode ini tidak ada di daftar undangan.' };
+      if (!guest) return { isValid: false, guest: null, message: 'Kode ini tidak ada di daftar undangan.' };
+      if (await singleDevice()) {
+        const device = deviceId.trim().slice(0, 64);
+        if (!device || !(await repo.bindDevice(guest.id, device))) {
+          return {
+            isValid: false,
+            guest: null,
+            deviceLocked: true,
+            message: 'Undangan ini hanya bisa dibuka di satu perangkat dan sudah dipakai di perangkat lain. Hubungi mempelai untuk membukanya di perangkat ini.',
+          };
+        }
+      }
+      return { isValid: true, guest: toPublicGuest(guest), message: `Selamat datang, ${guest.name}.` };
     },
 
     /** The guest opened the cover of their invitation. Unknown codes are ignored quietly. */
@@ -202,6 +215,8 @@ export function guestService(
           if (pax === undefined) throw badRequest('Jumlah kursi tidak valid.');
           return { count: await repo.updateMany(unique, { pax }) };
         }
+        case 'resetDevice':
+          return { count: await repo.resetDevice(unique) };
         case 'unopened':
           return { count: await repo.resetOpened(unique) };
         case 'table':

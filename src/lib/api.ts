@@ -1,4 +1,4 @@
-import { readLocal, writeLocal } from './guestSession.js';
+import { deviceId, readLocal, writeLocal } from './guestSession.js';
 import type {
   AdminUser,
   AttendanceSettings,
@@ -108,7 +108,10 @@ const jsonInit = (method: string, body?: unknown): RequestInit => ({
 
 /** Unauthenticated request; resolves to the whole JSON body. */
 async function publicRequest(path: string, init?: RequestInit): Promise<Json> {
-  return parse(await request(API + path, init));
+  const headers = new Headers(init?.headers);
+  const device = deviceId();
+  if (device) headers.set('X-Device-Id', device);
+  return parse(await request(API + path, { ...init, headers }));
 }
 
 // One refresh in flight at a time, shared by every request that hit a 401.
@@ -226,7 +229,7 @@ export const publicApi = {
   verifyCode: async (code: string): Promise<GuestAccessVerification> => {
     try {
       const json = await publicRequest('/public/verify-access', jsonInit('POST', { code: code.trim().toUpperCase() }));
-      return { isValid: Boolean(json.isValid), guest: json.guest || null, message: json.message, answered: true };
+      return { isValid: Boolean(json.isValid), guest: json.guest || null, message: json.message, answered: true, deviceLocked: json.deviceLocked === true };
     } catch (err) {
       // `offline` tells the caller this is "could not check", not "not on the list".
       return { isValid: false, guest: null, message: (err as Error).message, offline: (err as ApiError).offline === true };
@@ -250,6 +253,9 @@ export const publicApi = {
 
   frameConfig: async () => (await publicRequest('/public/photo-moments/frame-config')).data as PhotoFrameConfig,
 
+  /** Name-only entry to the camera. Resolves to the name as the guest list spells it; throws the server's reason when refused. */
+  enterMoments: async (guestName: string) =>
+    ((await publicRequest('/public/photo-moments/enter', jsonInit('POST', { guestName }))).data as { name: string }).name,
   cameraConfig: async () => (await publicRequest('/public/photo-moments/config')).data as CameraConfig,
 
   photoComments: async (id: string) => (await publicRequest(`/public/photo-moments/${id}/comments`)).data as PhotoComment[],

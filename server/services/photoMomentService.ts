@@ -46,28 +46,37 @@ export function photoMomentService(d: Deps) {
    * Resolve who is acting, enforcing the couple's access rule on the server: an invited guest is
    * identified by code (and must be checked in when the rule says so); with ANYONE a plain name is enough.
    */
+  /** The one invited guest whose name is exactly this (ignoring case), or null when none or several share it. */
+  async function guestByName(name: string) {
+    const q = name.trim().toLowerCase();
+    if (!q) return null;
+    const exact = (await d.guests.findByName(q, 3)).filter((g) => g.name.trim().toLowerCase() === q);
+    return exact.length === 1 ? exact[0] : null;
+  }
+
   async function identify(input: { guestName?: unknown; guestSlug?: unknown }, settings: CameraSettings): Promise<MomentIdentity> {
     const slug = clean(input.guestSlug, 8).toUpperCase();
-    const guest = slug ? await d.guests.findBySlug(slug) : null;
+    const name = clean(input.guestName, 60);
+    // The code from the invitation link wins; without one, the name alone is enough: it is matched to the guest list.
+    const guest = slug ? await d.guests.findBySlug(slug) : await guestByName(name);
     if (guest) {
       if (settings.requireCheckIn && !guest.isCheckedIn) {
         throw new HttpError(403, 'Kamera terbuka setelah Anda tercatat hadir. Konfirmasi kehadiran Anda atau lapor ke meja penerima tamu.', 'CHECK_IN_REQUIRED');
       }
       return { name: guest.name, slug: guest.slug };
     }
-    if (settings.access !== 'ANYONE') throw new HttpError(403, 'Kode undangan tidak dikenali. Buka kamera dari tautan undangan Anda.');
-    const name = clean(input.guestName, 60);
     if (isGenericName(name)) throw badRequest('Tulis nama Anda dulu.');
+    if (settings.access !== 'ANYONE') {
+      throw new HttpError(403, 'Nama ini belum ada di daftar tamu. Tulis nama seperti di undangan, atau buka kamera dari tautan undangan Anda.');
+    }
     return { name };
   }
 
   /** Viewer for read-only requests: never throws, unknown viewers just see the public feed. */
   async function viewer(guestName: string, guestSlug: string, settings: CameraSettings): Promise<MomentIdentity | undefined> {
     const slug = guestSlug.trim().toUpperCase();
-    if (slug) {
-      const guest = await d.guests.findBySlug(slug);
-      if (guest) return { name: guest.name, slug: guest.slug };
-    }
+    const guest = slug ? await d.guests.findBySlug(slug) : await guestByName(guestName);
+    if (guest) return { name: guest.name, slug: guest.slug };
     // A typed name proves nothing, so it only counts where the couple lets anyone take part; otherwise anyone could
     // type another guest's name and see their photos that are still waiting for approval.
     if (settings.access !== 'ANYONE') return undefined;
@@ -77,6 +86,13 @@ export function photoMomentService(d: Deps) {
   const countFor = (who: MomentIdentity) => (who.slug ? d.moments.countBySlug(who.slug) : d.moments.countByName(who.name));
 
   return {
+    /** Name-only entry: the guest list's spelling of the name, or the typed name where anyone may take part. Throws when not allowed. */
+    async enter(input: { guestName?: unknown }): Promise<{ name: string }> {
+      const settings = await d.settings.get();
+      const who = await identify({ guestName: input.guestName }, settings);
+      return { name: who.name };
+    },
+
     async config(): Promise<CameraConfig> {
       return { settings: await d.settings.get(), frame: await this.frame() };
     },

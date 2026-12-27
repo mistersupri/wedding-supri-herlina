@@ -248,4 +248,24 @@ describe('RSVP filters', () => {
     expect(after.openCount).toBe(0);
     expect((await guests().page({ opened: 'UNOPENED' })).data.map((x) => x.id)).toContain(g.id);
   });
+
+  it('ties an invitation to the first device only while the single-device rule is on', async () => {
+    const g = await guests().create({ name: 'Fira' });
+    // Rule off: any device, nothing is remembered.
+    expect(await guests().verify(g.slug, 'phone-1')).toMatchObject({ isValid: true });
+    expect(await guests().verify(g.slug, 'phone-2')).toMatchObject({ isValid: true });
+    await ctx.services.invitation.saveTheme({ singleDevice: true });
+    expect(await guests().verify(g.slug, 'phone-1')).toMatchObject({ isValid: true });
+    expect(await guests().verify(g.slug, 'phone-1')).toMatchObject({ isValid: true });
+    expect(await guests().verify(g.slug, 'phone-2')).toMatchObject({ isValid: false, deviceLocked: true });
+    expect(await guests().verify(g.slug, '')).toMatchObject({ isValid: false, deviceLocked: true });
+    expect((await guests().page({})).data.find((x) => x.id === g.id)!.deviceBound).toBe(true);
+    // Freed by the couple: the next device takes it.
+    expect(await guests().bulk([g.id], { action: 'resetDevice' })).toEqual({ count: 1 });
+    expect(await guests().verify(g.slug, 'phone-2')).toMatchObject({ isValid: true });
+    expect(await guests().verify(g.slug, 'phone-1')).toMatchObject({ deviceLocked: true });
+    // Rule off again: every device is welcome.
+    await ctx.services.invitation.saveTheme({ singleDevice: false });
+    expect(await guests().verify(g.slug, 'phone-1')).toMatchObject({ isValid: true });
+  });
 });

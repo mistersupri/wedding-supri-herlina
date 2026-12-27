@@ -3,6 +3,9 @@ import { HttpError, route } from '../http.js';
 import { limits } from '../middleware/rateLimit.js';
 import type { Services } from '../../app.js';
 
+/** The browser's own id, sent with every guest request so the single-device rule can tell devices apart. */
+const deviceOf = (req: express.Request) => String(req.header('x-device-id') || '');
+
 export function publicRoutes(s: Services): Router {
   const router = express.Router();
 
@@ -16,7 +19,7 @@ export function publicRoutes(s: Services): Router {
     '/public/guest-details',
     limits.verifyCode,
     route(async (req) => {
-      const verification = await s.guests.verify(typeof req.body?.code === 'string' ? req.body.code : '');
+      const verification = await s.guests.verify(typeof req.body?.code === 'string' ? req.body.code : '', deviceOf(req));
       if (!verification.isValid) throw new HttpError(403, verification.message);
       return { data: await s.invitation.guestDetails() };
     }, 'Gagal memuat detail acara.'),
@@ -39,12 +42,12 @@ export function publicRoutes(s: Services): Router {
   router.get(
     '/public/guest/:slug',
     limits.verifyCode,
-    route((req) => s.guests.verify(req.params.slug), 'Gagal memeriksa kode undangan.'),
+    route((req) => s.guests.verify(req.params.slug, deviceOf(req)), 'Gagal memeriksa kode undangan.'),
   );
   router.post(
     '/public/verify-access',
     limits.verifyCode,
-    route((req) => s.guests.verify(typeof req.body?.code === 'string' ? req.body.code : ''), 'Gagal memeriksa kode undangan.'),
+    route((req) => s.guests.verify(typeof req.body?.code === 'string' ? req.body.code : '', deviceOf(req)), 'Gagal memeriksa kode undangan.'),
   );
 
   // The guest tapped "Buka undangan". Never fails loudly: a lost ping must not get in the way of reading the invitation.
@@ -88,6 +91,12 @@ export function publicRoutes(s: Services): Router {
         }),
       'Gagal memuat foto tamu.',
     ),
+  );
+
+  router.post(
+    '/public/photo-moments/enter',
+    limits.verifyCode,
+    route(async (req) => ({ data: await s.moments.enter(req.body || {}) }), 'Gagal membuka kamera.'),
   );
 
   router.post(

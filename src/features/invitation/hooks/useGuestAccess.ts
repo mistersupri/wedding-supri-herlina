@@ -25,7 +25,7 @@ export function useGuestAccess() {
   const [refused, setRefused] = useState(false);
   const answer = verification.data;
   useEffect(() => {
-    if (!answer || !answer.answered || answer.isValid || code.length !== 4) return;
+    if (!answer || !answer.answered || answer.isValid || answer.deviceLocked || code.length !== 4) return;
     setRefused(true);
     void forgetGuest(code);
     client.removeQueries({ queryKey: queryKeys.guestDetails(code) });
@@ -41,6 +41,9 @@ export function useGuestAccess() {
     if (guest) storeGuest(guest);
   }, [guest]);
 
+  // The invitation is tied to another device: the code is right, so nothing is forgotten, but nothing opens either.
+  const deviceLocked = answer?.deviceLocked === true;
+
   const unlock = useMutation({
     mutationFn: publicApi.verifyCode,
     onSuccess: (res) => {
@@ -54,6 +57,8 @@ export function useGuestAccess() {
   return {
     guest,
     isChecking: verification.isLoading,
+    deviceLocked,
+    deviceLockedMessage: answer?.message ?? '',
     /** Name on the cover: the verified guest, else the link's ?to=, else a polite default. */
     displayName: guest?.name || (refused ? '' : params.name) || 'Tamu Undangan',
     unlock: unlock.mutateAsync,

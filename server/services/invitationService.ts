@@ -29,7 +29,7 @@ const COUPLE_KEYS: (keyof CoupleProfile)[] = [
   'heroImage', 'heroVideoUrl', 'heroMediaType', 'heroSlides', 'texts', 'quoteText', 'quoteSource',
 ];
 const THEME_KEYS: (keyof ThemeSettings)[] = [
-  'templateId', 'themeColor', 'musicUrl', 'musicTitle', 'weddingDate', 'countdownTarget', 'countdownImage', 'shareImage', 'whatsappNumber', 'whatsappTemplate',
+  'templateId', 'themeColor', 'musicUrl', 'musicTitle', 'weddingDate', 'countdownTarget', 'countdownImage', 'shareImage', 'singleDevice', 'whatsappNumber', 'whatsappTemplate',
 ];
 
 export const MAX_HERO_SLIDES = 5;
@@ -148,6 +148,7 @@ export function invitationService(d: Deps) {
         input.shareImage = input.shareImage.trim();
         if (input.shareImage && !MEDIA_URL.test(input.shareImage)) throw new HttpError(400, 'Foto pratinjau tautan tidak valid.');
       }
+      if (input.singleDevice !== undefined) input.singleDevice = input.singleDevice === true;
       for (const key of ['weddingDate', 'countdownTarget'] as const) {
         if (input[key] && Number.isNaN(new Date(input[key]!).getTime())) throw new HttpError(400, 'Tanggal tidak valid.');
       }

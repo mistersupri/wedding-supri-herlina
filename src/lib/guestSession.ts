@@ -35,6 +35,21 @@ export function writeInvitationParams(guest: PublicGuest) {
   window.history.replaceState({}, '', url.toString());
 }
 
+/** Random id kept in this browser; the server ties a guest's invitation to it when the single-device rule is on. */
+export function deviceId(): string {
+  const KEY = 'wedding_device_id';
+  try {
+    let id = localStorage.getItem(KEY);
+    if (!id) {
+      id = (crypto.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^a-zA-Z0-9-]/g, '');
+      localStorage.setItem(KEY, id);
+    }
+    return id;
+  } catch {
+    return '';
+  }
+}
+
 /** Small JSON-in-localStorage helpers for per-device memory (reactions, own photos, RSVP sent). */
 export function readLocal<T>(key: string, fallback: T): T {
   try {
