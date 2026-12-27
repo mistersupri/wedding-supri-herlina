@@ -526,11 +526,18 @@
   color: #fff;
 }
 .cam-gesture-hint {
-  height: 1.25rem;
+  position: absolute;
+  top: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
   margin: 0;
-  text-align: center;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: #0009;
+  white-space: nowrap;
+  pointer-events: none;
   font: 500 12px/1.25rem system-ui, sans-serif;
-  color: rgb(255 255 255 / 0.7);
+  color: rgb(255 255 255 / 0.85);
   transition: opacity 0.5s;
 }
 .cam-gesture-hint.is-off {
@@ -554,4 +561,15 @@
 }
 .cam-window {
   box-shadow: 0 0 0 1.5px #ffffffb3;
+}
+
+/* Darkroom: the preview takes all the room the tools leave, whatever the screen height. */
+.cam-stage {
+  align-items: center;
+  container-type: size;
+  display: flex;
+  justify-content: center;
+}
+.cam-darkroom .cam-frame-switch:disabled {
+  opacity: 0.5;
 }

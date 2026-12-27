@@ -147,6 +147,8 @@ export const Darkroom: React.FC<DarkroomProps> = ({
 
   const tools: { id: string; label: string; icon: React.ReactNode; badge?: string; active: boolean; disabled?: boolean; onClick: () => void }[] = [
     { id: 'retake', label: 'Ulang', icon: <RotateCcw />, active: false, onClick: onRetake },
+    // Only offered once there is something to undo, right next to the toolbar's start where it is seen.
+    ...(dirty ? [{ id: 'reset', label: 'Reset', icon: <RefreshCcw />, active: false, onClick: resetFilters }] : []),
     {
       id: 'film',
       label: 'Film',
@@ -212,16 +214,14 @@ export const Darkroom: React.FC<DarkroomProps> = ({
             </span>
           )}
         </span>
-        <button type="button" className="cam-icon" onClick={resetFilters} disabled={!dirty} aria-label="Reset filter" title="Reset filter">
-          <RefreshCcw className="h-5 w-5" />
-        </button>
+        <span aria-hidden="true" className="h-11 w-11" />
       </div>
 
-      <div className="flex min-h-0 flex-1 items-center justify-center px-3">
+      <div className="cam-stage min-h-0 flex-1 px-3">
         <div
           ref={boxRef}
           className="cam-window cam-darkroom"
-          style={{ width: `min(100%, 30rem, calc((100dvh - 27rem) * ${aspect}))`, aspectRatio: String(aspect) }}
+          style={{ width: `min(100cqw, 30rem, calc(100cqh * ${aspect}))`, aspectRatio: String(aspect) }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -230,30 +230,29 @@ export const Darkroom: React.FC<DarkroomProps> = ({
         >
           <canvas ref={canvasRef} className="h-full w-full" role="img" aria-label="Pratinjau foto" />
           {dragging && <span className="cam-thirds" aria-hidden="true" />}
+          <p className={`cam-gesture-hint ${showHint ? '' : 'is-off'}`} aria-hidden={!showHint}>
+            Geser untuk atur posisi · cubit untuk zoom
+          </p>
+            {eventFrame && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={frameOn}
+                disabled={!frameFits}
+                title={frameFits ? undefined : 'Bingkai tidak bisa diubah untuk kolase ini'}
+                className="cam-frame-switch"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => set('frame', frameOn ? 'none' : 'event')}
+              >
+                <Frame className="h-4 w-4" aria-hidden="true" />
+                Bingkai
+                <span className="cam-switch" aria-hidden="true" />
+              </button>
+            )}
         </div>
       </div>
 
-      <p className={`cam-gesture-hint ${showHint ? '' : 'is-off'}`} aria-hidden={!showHint}>
-        Geser untuk atur posisi · cubit untuk zoom
-      </p>
       <div className="mx-auto w-full max-w-xl px-3 pt-1">
-        {eventFrame && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={frameOn}
-            disabled={!frameFits}
-            className="cam-frame-row mb-2"
-            onClick={() => set('frame', frameOn ? 'none' : 'event')}
-          >
-            <span>
-              <Frame className="h-5 w-5" aria-hidden="true" />
-              Bingkai acara
-              {!frameFits && <small className="font-normal opacity-70"> · tidak bisa diubah untuk kolase ini</small>}
-            </span>
-            <span className="cam-switch" aria-hidden="true" />
-          </button>
-        )}
         {panel === 'film' && (
           <div className="cam-panel">
             <div className="cam-looks no-scrollbar" role="radiogroup" aria-label="Look film">
@@ -398,7 +397,7 @@ export const Darkroom: React.FC<DarkroomProps> = ({
               key={t.id}
               type="button"
               className="cam-tool"
-              aria-pressed={t.id === 'retake' ? undefined : t.active}
+              aria-pressed={t.id === 'retake' || t.id === 'reset' ? undefined : t.active}
               disabled={t.disabled}
               onClick={t.onClick}
             >
