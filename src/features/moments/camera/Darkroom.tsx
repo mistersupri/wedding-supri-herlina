@@ -214,7 +214,9 @@ export const Darkroom: React.FC<DarkroomProps> = ({
             </span>
           )}
         </span>
-        <span aria-hidden="true" className="h-11 w-11" />
+        <button type="button" className="cam-send cam-send-top" onClick={onSend} disabled={sending}>
+          {sending ? 'Memproses...' : 'Kirim'}
+        </button>
       </div>
 
       <div className="cam-stage min-h-0 flex-1 px-3">
@@ -391,7 +393,7 @@ export const Darkroom: React.FC<DarkroomProps> = ({
           </div>
         )}
 
-        <div className="cam-tools no-scrollbar" role="toolbar" aria-label="Alat foto">
+        <div className="cam-tools no-scrollbar pb-[max(1rem,env(safe-area-inset-bottom))]" role="toolbar" aria-label="Alat foto">
           {tools.map((t) => (
             <button
               key={t.id}
@@ -410,20 +412,6 @@ export const Darkroom: React.FC<DarkroomProps> = ({
           ))}
         </div>
 
-        <div className="flex gap-2 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <label className="min-w-0 flex-1">
-            <span className="sr-only">Keterangan foto</span>
-            <input
-              value={recipe.caption}
-              onChange={(e) => set('caption', e.target.value.slice(0, 140))}
-              placeholder="Keterangan (opsional)"
-              className="cam-input"
-            />
-          </label>
-          <button type="button" className="cam-send" onClick={onSend} disabled={sending}>
-            {sending ? 'Memproses...' : 'Kirim'}
-          </button>
-        </div>
       </div>
     </div>
   );

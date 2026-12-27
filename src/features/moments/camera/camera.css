@@ -590,3 +590,9 @@
 .cam-darkroom .cam-frame-switch:disabled {
   opacity: 0.5;
 }
+
+/* Send sits in the top bar, in the corner opposite the close button. */
+.cam-send-top {
+  min-height: 40px;
+  padding: 0 18px;
+}
