@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../../ui/Button.js';
 import { Field, Textarea } from '../../ui/Field.js';
 import { Modal } from '../../ui/Modal.js';
 import {
   DEFAULT_TEMPLATES,
-  INVITE_PLACEHOLDERS,
+  PLACEHOLDER_HELP,
+  type CoupleInfo,
   loadTemplate,
   renderInvite,
   saveTemplate,
@@ -18,7 +19,7 @@ import type { InvitedGuest } from '@shared/types';
 export const InviteTemplateModal: React.FC<{
   open: boolean;
   onClose: () => void;
-  couple: string;
+  couple: CoupleInfo;
   sample?: InvitedGuest;
   /** Which message to edit first. */
   initialKind?: MessageKind;
@@ -31,6 +32,16 @@ export const InviteTemplateModal: React.FC<{
     setKind(initialKind);
     setText(loadTemplate(initialKind));
   }, [open, initialKind]);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const insert = (token: string) => {
+    const el = area.current;
+    const at = el ? [el.selectionStart, el.selectionEnd] : [text.length, text.length];
+    setText(text.slice(0, at[0]) + token + text.slice(at[1]));
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(at[0] + token.length, at[0] + token.length);
+    });
+  };
   const preview = renderInvite(text, sample ?? { name: 'Budi Santoso', slug: 'A7K9' }, couple);
 
   return (
@@ -59,13 +70,26 @@ export const InviteTemplateModal: React.FC<{
       }
     >
       <div>
-        <Field
-          label="Isi pesan"
-          hint={`Penanda yang diganti otomatis: ${INVITE_PLACEHOLDERS.join(' ')}. Penanda {link} wajib ada. Gunakan *tebal* untuk huruf tebal di WhatsApp.`}
-        >
-          {(p) => <Textarea {...p} rows={10} value={text} onChange={(e) => setText(e.target.value)} />}
+        <Field label="Isi pesan" hint="Penanda {link} wajib ada. Gunakan *tebal* untuk huruf tebal di WhatsApp.">
+          {(p) => <Textarea {...p} ref={area} rows={9} value={text} onChange={(e) => setText(e.target.value)} />}
         </Field>
       </div>
+      <p className="mt-3 text-sm font-semibold">Penanda yang diganti otomatis</p>
+      <p className="text-sm text-ink-soft">Ketuk untuk menyisipkan di posisi kursor.</p>
+      <ul className="mt-2 flex flex-wrap gap-1.5">
+        {PLACEHOLDER_HELP.map((ph) => (
+          <li key={ph.token}>
+            <button
+              type="button"
+              title={ph.detail}
+              onClick={() => insert(ph.token)}
+              className="min-h-9 rounded-full border border-field bg-card px-3 font-mono text-[12px] hover:bg-paper-2"
+            >
+              {ph.token}
+            </button>
+          </li>
+        ))}
+      </ul>
       <p className="mt-4 text-sm font-semibold">Contoh untuk {sample?.name ?? 'Budi Santoso'}</p>
       <pre className="mt-1.5 max-h-60 overflow-auto rounded-sm bg-paper-2 p-3 text-sm whitespace-pre-wrap break-words">{preview}</pre>
     </Modal>
@@ -87,7 +111,7 @@ export const InviteQueueModal: React.FC<{
   open: boolean;
   onClose: () => void;
   job: QueueJob | null;
-  couple: string;
+  couple: CoupleInfo;
   /** The message was opened in WhatsApp for this guest. */
   onSent: (kind: MessageKind, id: string) => void;
 }> = ({ open, onClose, job, couple, onSent }) => {

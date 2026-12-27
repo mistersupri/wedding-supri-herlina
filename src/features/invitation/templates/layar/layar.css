@@ -3044,3 +3044,56 @@ input.lp-code {
 .lp .lp-count-stage .lp-save-a {
   top: 0.04em;
 }
+
+/* numbered pages under the guest book */
+.lp .lp-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 28px;
+}
+.lp .lp-pager button,
+.lp .lp-pager span {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font: 600 15px var(--body);
+  color: #f1e6d3;
+}
+.lp .lp-pager button {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.lp .lp-pager button:hover:not(:disabled) {
+  background: rgba(244, 235, 223, 0.14);
+}
+.lp .lp-pager button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.lp .lp-pager button.is-on {
+  background: #f8f2e8;
+  color: #3b2e25;
+}
+.lp .lp-wishes-top {
+  scroll-margin-top: 90px;
+}
+.lp .lp-pager {
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+.lp .lp-pager button,
+.lp .lp-pager span {
+  min-width: 34px;
+  height: 36px;
+  padding: 0 4px;
+  font-size: 14px;
+}

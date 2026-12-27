@@ -3,8 +3,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { CheckCheck, Copy, ExternalLink, Eye, FileSpreadsheet, FileText, Hash, MessageCircle, MessageSquareText, Pencil, Plus, Search, Send, SlidersHorizontal, Tag, Trash2, Undo2, Upload, Users, X } from 'lucide-react';
 import { cmsApi, publicApi } from '../../../lib/api.js';
 import { queryKeys } from '../../../lib/queryKeys.js';
-import { coupleNames, formatDateTime, guestInvitationUrl, timeAgo } from '../../../lib/format.js';
-import { loadTemplate, renderInvite, whatsappLink, type MessageKind } from '../../../lib/inviteMessage.js';
+import { formatDateTime, guestInvitationUrl, timeAgo } from '../../../lib/format.js';
+import { loadTemplate, renderInvite, whatsappLink, type CoupleInfo, type MessageKind } from '../../../lib/inviteMessage.js';
 import { buildXlsx } from '../../../lib/xlsx.js';
 import { useDebounce } from '../../../hooks/useDebounce.js';
 import { useCopy } from '../../../hooks/useCopy.js';
@@ -83,7 +83,7 @@ export const InvitedGuestsPanel: React.FC = () => {
   const categories = useMemo(() => [...new Set([...(result?.categories ?? []), ...GUEST_CATEGORIES])].sort((a, b) => a.localeCompare(b, 'id')), [result?.categories]);
 
   const invitation = useQuery({ queryKey: queryKeys.invitation, queryFn: publicApi.invitation, staleTime: 5 * 60_000 });
-  const couple = invitation.data ? coupleNames(invitation.data) : 'kami';
+  const couple: CoupleInfo = invitation.data ?? { groomName: 'kami', brideName: '', groomShortName: 'kami', brideShortName: '' };
   const inviteMessage = (g: InvitedGuest) => renderInvite(template, g, couple);
   const waLink = (g: InvitedGuest) => whatsappLink(g.phone, inviteMessage(g));
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarPlus, Camera, Check, MapPin, QrCode, Volume2, VolumeX, X } from 'lucide-react';
+import { CalendarPlus, Camera, Check, ChevronLeft, ChevronRight, MapPin, QrCode, Volume2, VolumeX, X } from 'lucide-react';
 import { useInvitation } from '../../InvitationContext.js';
 import { useGuestbook } from '../../hooks/useGuestbook.js';
 import { useCountdown } from '../../../../hooks/useCountdown.js';
@@ -26,6 +26,7 @@ import rings from './assets/rings.webp';
 import bouquet from './assets/bouquet.webp';
 import divider from './assets/divider.webp';
 import { GalleryRibbon } from './GalleryRibbon.js';
+import { pageItems } from '../../../../lib/pagination.js';
 import './layar.css';
 
 const NAV = [
@@ -626,10 +627,19 @@ const STATUS: Record<string, { label: string; ok: boolean }> = {
   RAGU: { label: 'Masih ragu', ok: false },
 };
 
+const WISH_PAGE = 5;
+
 const Wishes: React.FC = () => {
   const { invitation: inv } = useInvitation();
   const { wishes, isLoading, isError, refetch } = useGuestbook();
-  const [limit, setLimit] = useState(5);
+  const [page, setPage] = useState(1);
+  const top = useRef<HTMLParagraphElement>(null);
+  const pages = Math.max(1, Math.ceil(wishes.length / WISH_PAGE));
+  const current = Math.min(page, pages);
+  const go = (n: number) => {
+    setPage(n);
+    top.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
   const mono = `${inv.groomShortName.charAt(0)}&${inv.brideShortName.charAt(0)}`.toUpperCase();
   return (
     <section className="lp-wishes lp-dark lp-dark-2" aria-labelledby="ucapan-title">
@@ -637,7 +647,7 @@ const Wishes: React.FC = () => {
       <h2 id="ucapan-title" className="lp-h2 lp-h2-sm" data-anim="track">
         Buku Tamu
       </h2>
-      <p className="lp-sub" data-anim="rise" style={{ '--d': '0.25s' } as React.CSSProperties}>{wishes.length ? `${wishes.length} ucapan & doa` : 'Ucapan & doa dari para tamu'}</p>
+      <p ref={top} className="lp-sub lp-wishes-top" data-anim="rise" style={{ '--d': '0.25s' } as React.CSSProperties}>{wishes.length ? `${wishes.length} ucapan & doa` : 'Ucapan & doa dari para tamu'}</p>
       {isLoading ? (
         <p className="lp-muted-center">Memuat ucapan…</p>
       ) : isError ? (
@@ -652,7 +662,7 @@ const Wishes: React.FC = () => {
       ) : (
         <>
           <ul className="lp-feed">
-            {wishes.slice(0, limit).map((w, i) => {
+            {wishes.slice((current - 1) * WISH_PAGE, current * WISH_PAGE).map((w, i) => {
               const st = STATUS[w.attendanceStatus] ?? STATUS.RAGU;
               return (
                 <li key={w.id} className="lp-wish" data-anim="rise" style={{ '--d': `${(i % 5) * 0.08}s` } as React.CSSProperties}>
@@ -687,12 +697,26 @@ const Wishes: React.FC = () => {
               );
             })}
           </ul>
-          {wishes.length > limit && (
-            <div className="lp-center">
-              <button type="button" className="lp-btn-pill" onClick={() => setLimit((n) => n + 5)}>
-                Lihat {wishes.length - limit} ucapan lainnya
+          {pages > 1 && (
+            <nav className="lp-pager" aria-label="Halaman ucapan">
+              <button type="button" aria-label="Halaman sebelumnya" disabled={current <= 1} onClick={() => go(current - 1)}>
+                <ChevronLeft size={18} aria-hidden="true" />
               </button>
-            </div>
+              {pageItems(current, pages).map((it) =>
+                typeof it === 'number' ? (
+                  <button key={it} type="button" aria-label={`Halaman ${it}`} aria-current={it === current ? 'page' : undefined} className={it === current ? 'is-on' : ''} onClick={() => go(it)}>
+                    {it}
+                  </button>
+                ) : (
+                  <span key={it} aria-hidden="true">
+                    …
+                  </span>
+                ),
+              )}
+              <button type="button" aria-label="Halaman berikutnya" disabled={current >= pages} onClick={() => go(current + 1)}>
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </nav>
           )}
         </>
       )}

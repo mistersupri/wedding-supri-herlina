@@ -29,7 +29,28 @@ export const loadTemplate = (kind: MessageKind) => {
 };
 export const saveTemplate = (kind: MessageKind, template: string) => writeLocal(KEYS[kind], template);
 
-export const INVITE_PLACEHOLDERS = ['{nama}', '{kode}', '{link}', '{mempelai}'] as const;
+/** The couple as the message templates see them. */
+export interface CoupleInfo {
+  groomName: string;
+  brideName: string;
+  groomShortName: string;
+  brideShortName: string;
+}
+
+/** Placeholders, with what each one becomes. */
+export const PLACEHOLDER_HELP: { token: string; detail: string }[] = [
+  { token: '{nama}', detail: 'Nama tamu' },
+  { token: '{kode}', detail: 'Kode undangan tamu' },
+  { token: '{link}', detail: 'Tautan undangan pribadi (wajib)' },
+  { token: '{panggilan_mempelai}', detail: 'Nama panggilan berdua, mis. Arya & Nadhira' },
+  { token: '{lengkap_mempelai}', detail: 'Nama lengkap berdua' },
+  { token: '{panggilan_mempelai_pria}', detail: 'Nama panggilan mempelai pria' },
+  { token: '{panggilan_mempelai_wanita}', detail: 'Nama panggilan mempelai wanita' },
+  { token: '{lengkap_mempelai_pria}', detail: 'Nama lengkap mempelai pria' },
+  { token: '{lengkap_mempelai_wanita}', detail: 'Nama lengkap mempelai wanita' },
+  { token: '{mempelai}', detail: 'Sama dengan {panggilan_mempelai}' },
+];
+export const INVITE_PLACEHOLDERS = PLACEHOLDER_HELP.map((p) => p.token);
 
 export const loadInviteTemplate = () => {
   const saved = readLocal<string>(TEMPLATE_KEY, '');
@@ -37,15 +58,24 @@ export const loadInviteTemplate = () => {
 };
 export const saveInviteTemplate = (template: string) => writeLocal(TEMPLATE_KEY, template);
 
-/** Fills the template for one guest. `mempelai` is the couple's names, e.g. "Arya & Nadhira". */
-export function renderInvite(template: string, guest: { name: string; slug: string }, mempelai: string) {
+/** Fills the template for one guest. `couple` can also be the short "Arya & Nadhira" text, used for {mempelai} alone. */
+export function renderInvite(template: string, guest: { name: string; slug: string }, couple: CoupleInfo | string) {
+  const c: CoupleInfo =
+    typeof couple === 'string' ? { groomName: couple, brideName: '', groomShortName: couple, brideShortName: '' } : couple;
+  const both = (a: string, b: string) => (typeof couple === 'string' ? couple : [a, b].filter(Boolean).join(' & '));
   const values: Record<string, string> = {
     '{nama}': guest.name,
     '{kode}': guest.slug,
     '{link}': guestInvitationUrl(guest),
-    '{mempelai}': mempelai,
+    '{mempelai}': both(c.groomShortName, c.brideShortName),
+    '{panggilan_mempelai}': both(c.groomShortName, c.brideShortName),
+    '{lengkap_mempelai}': both(c.groomName, c.brideName),
+    '{panggilan_mempelai_pria}': c.groomShortName,
+    '{panggilan_mempelai_wanita}': c.brideShortName,
+    '{lengkap_mempelai_pria}': c.groomName,
+    '{lengkap_mempelai_wanita}': c.brideName,
   };
-  return template.replace(/\{nama\}|\{kode\}|\{link\}|\{mempelai\}/g, (token) => values[token]);
+  return template.replace(/\{[a-z_]+\}/g, (token) => values[token] ?? token);
 }
 
 /** Indonesian mobile number in international form without "+", or '' when it cannot be a phone number. */
