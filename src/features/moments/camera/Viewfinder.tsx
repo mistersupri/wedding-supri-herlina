@@ -66,6 +66,8 @@ export const Viewfinder: React.FC<ViewfinderProps> = ({ remaining, onShot, onClo
   const { layout, taken } = collage;
   const ratio = layout === 1 ? (collage.singleRatio ?? (story ? 9 / 16 : 4 / 5)) : collage.cellRatio;
   const videoRef = useRef<HTMLVideoElement>(null);
+  /** The same stream, filling the whole screen behind the guide, so no part of the screen is black. */
+  const backdropRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [facing, setFacing] = useState<'user' | 'environment'>('environment');
@@ -93,6 +95,10 @@ export const Viewfinder: React.FC<ViewfinderProps> = ({ remaining, onShot, onClo
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play().catch(() => undefined);
+      }
+      if (backdropRef.current) {
+        backdropRef.current.srcObject = stream;
+        await backdropRef.current.play().catch(() => undefined);
       }
       setState('live');
     } catch {
@@ -123,8 +129,17 @@ export const Viewfinder: React.FC<ViewfinderProps> = ({ remaining, onShot, onClo
   };
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between px-2 py-2">
+    <div className="cam-finder relative flex h-full flex-col">
+      <video
+        ref={backdropRef}
+        playsInline
+        muted
+        autoPlay
+        aria-hidden="true"
+        tabIndex={-1}
+        className={`cam-backdrop ${facing === 'user' ? '-scale-x-100' : ''}`}
+      />
+      <div className="relative flex items-center justify-between px-2 py-2">
         <button type="button" className="cam-icon" onClick={onClose} aria-label="Tutup kamera">
           <X className="h-6 w-6" />
         </button>
@@ -140,8 +155,8 @@ export const Viewfinder: React.FC<ViewfinderProps> = ({ remaining, onShot, onClo
         </button>
       </div>
 
-      <div className="flex min-h-0 flex-1 items-center justify-center px-3">
-        <div className="cam-window" style={{ width: `min(100%, 30rem, calc((100dvh - ${layout > 1 ? 23 : 18}rem) * ${ratio}))`, aspectRatio: String(ratio) }}>
+      <div className="relative flex min-h-0 flex-1 items-center justify-center px-3">
+        <div className="cam-window" style={{ width: `min(100%, 30rem, calc((100dvh - ${layout > 1 ? 21 : 16}rem) * ${ratio}))`, aspectRatio: String(ratio) }}>
           <video
             ref={videoRef}
             playsInline
@@ -190,7 +205,7 @@ export const Viewfinder: React.FC<ViewfinderProps> = ({ remaining, onShot, onClo
         </div>
       </div>
 
-      <div className="flex flex-col items-center gap-2 px-3 pt-3">
+      <div className="relative flex flex-col items-center gap-2 px-3 pt-3">
         <div role="radiogroup" aria-label="Susunan foto" className="flex gap-2">
           {COLLAGE_LAYOUTS.map((n) => (
             <button
@@ -222,7 +237,7 @@ export const Viewfinder: React.FC<ViewfinderProps> = ({ remaining, onShot, onClo
         )}
       </div>
 
-      <div className="grid grid-cols-3 items-center px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="relative grid grid-cols-3 items-center px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <button
           type="button"
           className="cam-icon justify-self-start"
