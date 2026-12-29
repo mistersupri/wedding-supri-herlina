@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCheck, Copy, Smartphone, ExternalLink, Eye, EyeOff, FileSpreadsheet, FileText, Hash, MessageCircle, MessageSquareText, Pencil, Plus, Search, Send, SlidersHorizontal, Tag, Trash2, Undo2, Upload, Users, X } from 'lucide-react';
+import { Bot, CheckCheck, Copy, Smartphone, ExternalLink, Eye, EyeOff, FileSpreadsheet, FileText, Hash, MessageCircle, MessageSquareText, Pencil, Plus, Search, Send, SlidersHorizontal, Tag, Trash2, Undo2, Upload, Users, X } from 'lucide-react';
 import { cmsApi, publicApi } from '../../../lib/api.js';
 import { queryKeys } from '../../../lib/queryKeys.js';
 import { formatDateTime, guestInvitationUrl, timeAgo } from '../../../lib/format.js';
@@ -9,6 +9,7 @@ import { buildXlsx } from '../../../lib/xlsx.js';
 import { useDebounce } from '../../../hooks/useDebounce.js';
 import { useCopy } from '../../../hooks/useCopy.js';
 import { Stat } from '../CmsPage.js';
+import { WhatsappBlastDialog } from './WhatsappBlastDialog.js';
 import { SingleDeviceToggle } from './SingleDeviceToggle.js';
 import { useToast } from '../Toast.js';
 import { InviteQueueModal, InviteTemplateModal, type QueueJob } from './InviteSender.js';
@@ -53,6 +54,7 @@ export const InvitedGuestsPanel: React.FC = () => {
   const [editing, setEditing] = useState<{ guest: InvitedGuest | null } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
+  const [blastOpen, setBlastOpen] = useState(false);
   const [job, setJob] = useState<QueueJob | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
   const [template, setTemplate] = useState(() => loadTemplate('invite'));
@@ -276,6 +278,7 @@ export const InvitedGuestsPanel: React.FC = () => {
             className="border border-field bg-card"
             items={[
               { label: 'Kirim undangan', icon: <Send className="h-4 w-4" aria-hidden="true" />, onSelect: openInviteQueue, disabled: busy },
+              { label: 'Kirim otomatis (WhatsApp)', icon: <Bot className="h-4 w-4" aria-hidden="true" />, onSelect: () => setBlastOpen(true) },
               { label: 'Atur pesan', icon: <MessageSquareText className="h-4 w-4" aria-hidden="true" />, onSelect: () => setTemplateOpen(true) },
               { label: 'Impor daftar', icon: <Upload className="h-4 w-4" aria-hidden="true" />, onSelect: () => setImportOpen(true), separated: true },
               { label: 'Ekspor Excel', icon: <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />, onSelect: exportXlsx, disabled: busy },
@@ -560,6 +563,13 @@ export const InvitedGuestsPanel: React.FC = () => {
         couple={couple}
         sample={guests[0]}
         onSaved={(_kind, text) => setTemplate(text)}
+      />
+      <WhatsappBlastDialog
+        open={blastOpen}
+        onClose={() => setBlastOpen(false)}
+        couple={couple}
+        loadGuests={() => (selected.size ? selectedGuests() : fetchAllMatching({ ...params, sent: 'UNSENT' }))}
+        onChanged={refresh}
       />
       <InviteQueueModal
         open={queueOpen}

@@ -23,6 +23,8 @@ import { guestService } from './services/guestService.js';
 import { guestbookService } from './services/guestbookService.js';
 import { invitationService } from './services/invitationService.js';
 import { photoMomentService } from './services/photoMomentService.js';
+import { whatsappBlastService } from './services/whatsappBlastService.js';
+import { whatsappRepository } from './repositories/whatsappRepository.js';
 import { seedDatabase } from './db/seed.js';
 import { uploadRoutes } from './http/uploads.js';
 import { publicRoutes } from './http/routes/public.js';
@@ -33,7 +35,7 @@ import { guestFromQuery, withShareTags } from './http/share.js';
 import { cleanupOrphanUploads } from './services/uploadCleanup.js';
 
 /** Wire repositories into services. Routes only ever see this object. */
-export function createServices(db: Db) {
+export function createServices(db: Db, options: { whatsappFetch?: typeof fetch; now?: () => Date; random?: () => number } = {}) {
   const content = {
     events: eventRepository(db),
     stories: storyRepository(db),
@@ -69,6 +71,7 @@ export function createServices(db: Db) {
       settings: cameraSettings,
       guests: invitedGuests,
     }),
+    whatsapp: whatsappBlastService({ repo: whatsappRepository(db), guests: invitedGuests, fetch: options.whatsappFetch, now: options.now, random: options.random }),
     exports: exportService({ guests: invitedGuests, wishes, moments: photoMomentRepository(db), uploadDir: config.uploadDir }),
     auth: authService(adminRepository(db)),
     resetDemo: () => seedDatabase(db),

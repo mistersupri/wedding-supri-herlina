@@ -16,6 +16,7 @@ const sweepUploads = () =>
     .then((n) => n && console.log(`${n} file unggahan yatim dihapus.`))
     .catch((err) => console.error('Pembersihan unggahan gagal:', err));
 void sweepUploads();
+services.whatsapp.startRunner();
 const sweepTimer = setInterval(sweepUploads, 3_600_000);
 sweepTimer.unref();
 

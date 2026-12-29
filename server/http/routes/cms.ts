@@ -266,6 +266,23 @@ export function cmsRoutes(s: Services): Router {
     route(async () => ({ data: await s.guests.stats() }), 'Gagal memuat statistik.'),
   );
 
+  // --- Automatic WhatsApp sending ---
+  router.get('/cms/whatsapp/settings', route(async () => ({ data: await s.whatsapp.settings() }), 'Gagal memuat pengaturan WhatsApp.'));
+  router.put(
+    '/cms/whatsapp/settings',
+    route(async (req) => ({ message: 'Pengaturan WhatsApp tersimpan.', data: await s.whatsapp.saveSettings(req.body || {}) }), 'Gagal menyimpan pengaturan WhatsApp.'),
+  );
+  router.get('/cms/whatsapp/status', route(async () => ({ data: await s.whatsapp.status() }), 'Gagal memuat status pengiriman.'));
+  router.post('/cms/whatsapp/test', route(async () => ({ data: await s.whatsapp.testConnection() }), 'Gagal memeriksa koneksi WhatsApp.'));
+  router.post(
+    '/cms/whatsapp/enqueue',
+    route(async (req) => ({ data: await s.whatsapp.enqueue(req.body?.items) }), 'Gagal memasukkan ke antrean.'),
+  );
+  router.post('/cms/whatsapp/start', route(async () => ({ data: await s.whatsapp.start() }), 'Gagal memulai pengiriman.'));
+  router.post('/cms/whatsapp/pause', route(async () => ({ data: await s.whatsapp.pause() }), 'Gagal menjeda pengiriman.'));
+  router.post('/cms/whatsapp/cancel', route(async () => ({ data: await s.whatsapp.cancel() }), 'Gagal membatalkan antrean.'));
+  router.post('/cms/whatsapp/retry', route(async () => ({ data: await s.whatsapp.retryFailed() }), 'Gagal mengulang pesan gagal.'));
+
   // --- Self check-in rules ---
   router.get(
     '/cms/attendance-settings',

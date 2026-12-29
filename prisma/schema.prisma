@@ -163,6 +163,7 @@ model InvitedGuest {
   /// The device a guest's invitation is tied to while the single-device rule is on. Empty until the first visit.
   deviceId         String         @default("")
   deviceBoundAt    DateTime?
+  blastItems       WhatsappBlastItem[]
   /// Last WhatsApp reminder the couple sent this guest, and how many so far.
   isCheckedIn      Boolean        @default(false)
   checkInTime      DateTime?
@@ -292,4 +293,51 @@ model AdminUser {
   passwordHash String
   role         AdminRole @default(ADMIN)
   createdAt    DateTime  @default(now())
+}
+
+/// Automatic WhatsApp sending through a self-hosted Evolution API. A single row (id "main"): the connection,
+/// the safety pacing, and where the sending run stands.
+model WhatsappSetting {
+  id                  String    @id @default("main")
+  baseUrl             String    @default("")
+  instance            String    @default("")
+  /// Never sent back to the browser.
+  apiKey              String    @default("")
+  minDelaySec         Int       @default(30)
+  maxDelaySec         Int       @default(90)
+  /// After this many messages the run rests for batchPauseMin minutes.
+  batchSize           Int       @default(8)
+  batchPauseMin       Int       @default(12)
+  dailyLimit          Int       @default(40)
+  /// Start with a smaller daily limit and raise it day by day.
+  warmup              Boolean   @default(true)
+  /// Sending hours in Jakarta time: from startHour up to (not including) endHour.
+  startHour           Int       @default(8)
+  endHour             Int       @default(20)
+  /// Ask WhatsApp whether a number exists before sending to it.
+  checkNumbers        Boolean   @default(true)
+  /// idle | running | paused
+  state               String    @default("idle")
+  pausedReason        String    @default("")
+  nextSendAt          DateTime?
+  sentInBatch         Int       @default(0)
+  consecutiveFailures Int       @default(0)
+}
+
+/// One message waiting to be sent, or already handled, by the automatic sender.
+model WhatsappBlastItem {
+  id        String       @id @default(cuid())
+  guestId   String
+  guest     InvitedGuest @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  guestName String
+  /// International digits, e.g. 62812...
+  phone     String
+  message   String
+  /// QUEUED | SENT | FAILED | SKIPPED
+  status    String       @default("QUEUED")
+  error     String       @default("")
+  createdAt DateTime     @default(now())
+  sentAt    DateTime?
+
+  @@index([status, createdAt])
 }

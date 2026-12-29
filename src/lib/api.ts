@@ -2,6 +2,10 @@ import { deviceId, readLocal, writeLocal } from './guestSession.js';
 import type {
   AdminUser,
   AttendanceSettings,
+  WhatsappEnqueueResult,
+  WhatsappSettings,
+  WhatsappSettingsInput,
+  WhatsappStatus,
   AttendanceStatus,
   AuthResponse,
   CameraConfig,
@@ -302,6 +306,18 @@ export const cmsApi = {
   theme: {
     get: () => adminData<ThemeSettings>('/cms/theme'),
     save: (input: Partial<ThemeSettings>) => adminData<ThemeSettings>('/cms/theme', jsonInit('PUT', input)),
+  },
+
+  whatsapp: {
+    settings: () => adminData<WhatsappSettings>('/cms/whatsapp/settings'),
+    saveSettings: (input: WhatsappSettingsInput) => adminData<WhatsappSettings>('/cms/whatsapp/settings', jsonInit('PUT', input)),
+    status: () => adminData<WhatsappStatus>('/cms/whatsapp/status'),
+    test: () => adminData<{ connected: boolean; state: string }>('/cms/whatsapp/test', jsonInit('POST')),
+    enqueue: (items: { guestId: string; message: string }[]) => adminData<WhatsappEnqueueResult>('/cms/whatsapp/enqueue', jsonInit('POST', { items })),
+    start: () => adminData<WhatsappStatus>('/cms/whatsapp/start', jsonInit('POST')),
+    pause: () => adminData<WhatsappStatus>('/cms/whatsapp/pause', jsonInit('POST')),
+    cancel: () => adminData<WhatsappStatus>('/cms/whatsapp/cancel', jsonInit('POST')),
+    retry: () => adminData<{ count: number }>('/cms/whatsapp/retry', jsonInit('POST')),
   },
 
   attendance: {

@@ -392,3 +392,44 @@ export type GuestBulkAction =
 export type InvitedGuestInput = Partial<
   Pick<InvitedGuest, 'slug' | 'phone' | 'instagram' | 'category' | 'pax' | 'tableNumber' | 'organization' | 'customNote' | 'invitationSent'>
 > & { name: string };
+
+/** Automatic WhatsApp sending (Evolution API). The API key itself never leaves the server. */
+export interface WhatsappSettings {
+  baseUrl: string;
+  instance: string;
+  hasApiKey: boolean;
+  minDelaySec: number;
+  maxDelaySec: number;
+  batchSize: number;
+  batchPauseMin: number;
+  dailyLimit: number;
+  warmup: boolean;
+  startHour: number;
+  endHour: number;
+  checkNumbers: boolean;
+}
+
+export type WhatsappSettingsInput = Partial<Omit<WhatsappSettings, 'hasApiKey'>> & { apiKey?: string; clearApiKey?: boolean };
+
+export type WhatsappItemStatus = 'QUEUED' | 'SENT' | 'FAILED' | 'SKIPPED';
+
+export interface WhatsappStatus {
+  configured: boolean;
+  state: 'idle' | 'running' | 'paused';
+  pausedReason: string;
+  counts: Record<WhatsappItemStatus, number>;
+  sentToday: number;
+  /** Messages allowed today (the daily limit, or less during warm-up). */
+  allowedToday: number;
+  nextSendAt: string | null;
+  /** Rough days still needed for the queue at the current pacing. */
+  estimatedDays: number;
+  /** Latest handled messages, newest first. */
+  recent: { id: string; guestName: string; status: WhatsappItemStatus; error: string; at: string }[];
+}
+
+export interface WhatsappEnqueueResult {
+  queued: number;
+  alreadyQueued: number;
+  noPhone: number;
+}
