@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Frame, Images, RefreshCcw, Undo2, X } from 'lucide-react';
+import { Frame, Images, RefreshCcw, Timer, Undo2, X } from 'lucide-react';
+import { readLocal, writeLocal } from '../../../lib/guestSession.js';
 import { COLLAGE_LAYOUTS, collageLabel, type CollageLayout } from '../film/collage.js';
 import { FrameCounter } from './FrameCounter.js';
 
@@ -23,6 +24,9 @@ interface ViewfinderProps {
     onUndo: () => void;
   };
 }
+
+const TIMER_KEY = 'wedding_camera_timer';
+const TIMERS = [0, 3, 5, 10];
 
 /** A tiny diagram of the layout: one block per photo. */
 const LayoutIcon: React.FC<{ layout: CollageLayout }> = ({ layout }) => {
@@ -73,6 +77,12 @@ export const Viewfinder: React.FC<ViewfinderProps> = ({ remaining, onShot, onClo
   const [facing, setFacing] = useState<'user' | 'environment'>('environment');
   const [state, setState] = useState<'starting' | 'live' | 'blocked'>('starting');
   const [flash, setFlash] = useState(false);
+  // Self-timer: off, 3, 5 or 10 seconds. Remembered, so it is still set for the next shot.
+  const [timer, setTimer] = useState<number>(() => {
+    const saved = readLocal<number>(TIMER_KEY, 0);
+    return TIMERS.includes(saved) ? saved : 0;
+  });
+  const [count, setCount] = useState<number | null>(null);
 
   const stop = () => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -111,6 +121,31 @@ export const Viewfinder: React.FC<ViewfinderProps> = ({ remaining, onShot, onClo
     return stop;
   }, [facing, start]);
 
+  // Counts down once a second and shoots at zero. Any change of camera or layout cancels it.
+  useEffect(() => {
+    if (count === null) return;
+    if (count === 0) {
+      setCount(null);
+      shoot();
+      return;
+    }
+    const t = setTimeout(() => setCount((c) => (c === null ? null : c - 1)), 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count]);
+  useEffect(() => setCount(null), [facing, layout]);
+
+  const cycleTimer = () => {
+    const next = TIMERS[(TIMERS.indexOf(timer) + 1) % TIMERS.length];
+    setTimer(next);
+    writeLocal(TIMER_KEY, next);
+  };
+  const press = () => {
+    if (count !== null) return setCount(null);
+    if (timer > 0) return setCount(timer);
+    shoot();
+  };
+
   const shoot = () => {
     const video = videoRef.current;
     if (!video || state !== 'live' || !video.videoWidth) return;
@@ -144,15 +179,27 @@ export const Viewfinder: React.FC<ViewfinderProps> = ({ remaining, onShot, onClo
           <X className="h-6 w-6" />
         </button>
         <FrameCounter remaining={remaining} />
-        <button
-          type="button"
-          className="cam-icon"
-          onClick={() => setFacing((f) => (f === 'user' ? 'environment' : 'user'))}
-          disabled={state === 'blocked'}
-          aria-label="Ganti kamera depan atau belakang"
-        >
-          <RefreshCcw className="h-5 w-5" />
-        </button>
+        <div className="flex items-center">
+          <button
+            type="button"
+            className={`cam-timer ${timer ? 'is-on' : ''}`}
+            onClick={cycleTimer}
+            disabled={count !== null}
+            aria-label={timer ? `Timer jepret ${timer} detik. Ketuk untuk mengganti` : 'Timer jepret mati. Ketuk untuk mengatur'}
+          >
+            <Timer className="h-5 w-5" aria-hidden="true" />
+            <span>{timer ? `${timer}s` : 'Off'}</span>
+          </button>
+          <button
+            type="button"
+            className="cam-icon"
+            onClick={() => setFacing((f) => (f === 'user' ? 'environment' : 'user'))}
+            disabled={state === 'blocked'}
+            aria-label="Ganti kamera depan atau belakang"
+          >
+            <RefreshCcw className="h-5 w-5" />
+          </button>
+        </div>
       </div>
 
       <div className="relative flex min-h-0 flex-1 items-center justify-center px-3">
@@ -190,6 +237,11 @@ export const Viewfinder: React.FC<ViewfinderProps> = ({ remaining, onShot, onClo
             </button>
           )}
           {flash && <span className="cam-flash" aria-hidden="true" />}
+          {count !== null && count > 0 && (
+            <span className="cam-countdown" role="status" aria-live="assertive">
+              {count}
+            </span>
+          )}
           {state === 'blocked' && (
             <div className="cam-blocked">
               <p className="font-semibold">Kamera belum bisa dibuka.</p>
@@ -248,9 +300,9 @@ export const Viewfinder: React.FC<ViewfinderProps> = ({ remaining, onShot, onClo
         </button>
         <button
           type="button"
-          onClick={shoot}
+          onClick={press}
           disabled={state !== 'live' || remaining <= 0}
-          aria-label="Jepret"
+          aria-label={count !== null ? 'Batalkan hitung mundur' : timer ? `Jepret dalam ${timer} detik` : 'Jepret'}
           className="cam-shutter justify-self-center"
         >
           <span />

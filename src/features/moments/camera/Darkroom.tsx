@@ -14,7 +14,6 @@ import {
   rotatedSize,
   type Recipe,
 } from '../film/render.js';
-import { FrameCounter } from './FrameCounter.js';
 
 type Panel = 'film' | 'dust' | 'leak' | 'grain' | 'edit' | 'crop' | null;
 
@@ -66,6 +65,7 @@ export const Darkroom: React.FC<DarkroomProps> = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const [panel, setPanel] = useState<Panel>('film');
+  const [confirming, setConfirming] = useState(false);
   const [editKey, setEditKey] = useState<keyof Edits>('brightness');
   const [dragging, setDragging] = useState(false);
   // The gesture hint fades after a few seconds, or at the first touch.
@@ -202,27 +202,31 @@ export const Darkroom: React.FC<DarkroomProps> = ({
       active: recipe.stamp,
       onClick: () => set('stamp', !recipe.stamp),
     },
-    { id: 'private', label: 'Privat', icon: <Lock />, badge: isPrivate ? 'on' : undefined, active: isPrivate, onClick: () => onPrivateChange(!isPrivate) },
     { id: 'crop', label: 'Posisi', icon: <Crop />, active: panel === 'crop', onClick: () => toggle('crop') },
   ];
 
   return (
     <div className="flex h-full flex-col">
-      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 px-2 py-2">
+      <div className="flex items-center justify-between gap-2 px-2 py-2">
         <button type="button" className="cam-icon" onClick={onClose} aria-label="Tutup kamera">
           <X className="h-6 w-6" />
         </button>
-        <span className="flex items-center justify-center">
-          <FrameCounter remaining={remaining} />
-          {cost > 1 && (
-            <span className="cam-cost" title={`Foto ini memakai ${cost} frame`}>
-              −{cost}
-            </span>
-          )}
-        </span>
-        <button type="button" className="cam-send cam-send-top" onClick={onSend} disabled={sending}>
-          {sending ? 'Memproses...' : 'Kirim'}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isPrivate}
+            onClick={() => onPrivateChange(!isPrivate)}
+            className={`cam-private-switch ${isPrivate ? 'is-on' : ''}`}
+            title="Foto privat hanya terlihat oleh Anda dan mempelai"
+          >
+            <Lock className="h-4 w-4" aria-hidden="true" />
+            Privat
+          </button>
+          <button type="button" className="cam-send cam-send-top" onClick={() => setConfirming(true)} disabled={sending}>
+            {sending ? 'Memproses...' : 'Kirim'}
+          </button>
+        </div>
       </div>
 
       <div className="cam-stage min-h-0 flex-1 px-3">
@@ -238,11 +242,6 @@ export const Darkroom: React.FC<DarkroomProps> = ({
         >
           <canvas ref={canvasRef} className="h-full w-full" role="img" aria-label="Pratinjau foto" />
           {dragging && <span className="cam-thirds" aria-hidden="true" />}
-          {isPrivate && (
-            <p className="cam-private-tag">
-              <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Privat
-            </p>
-          )}
           <p className={`cam-gesture-hint ${showHint ? '' : 'is-off'}`} aria-hidden={!showHint}>
             Geser untuk atur posisi · cubit untuk zoom
           </p>
@@ -424,6 +423,36 @@ export const Darkroom: React.FC<DarkroomProps> = ({
         </div>
 
       </div>
+      {confirming && (
+        <div className="cam-confirm" role="alertdialog" aria-modal="true" aria-labelledby="cam-confirm-title" aria-describedby="cam-confirm-text">
+          <div className="cam-confirm-card">
+            <h2 id="cam-confirm-title">Kirim foto ini?</h2>
+            <p id="cam-confirm-text">
+              Foto akan diunggah dan disimpan di sistem undangan.{' '}
+              {isPrivate ? 'Hanya Anda dan mempelai yang bisa melihatnya.' : 'Foto bisa dilihat oleh tamu lain dan tampil di galeri bersama.'}
+            </p>
+            <p className="cam-confirm-quota">
+              Jatah frame Anda: <b>{remaining}</b> <span aria-hidden="true">→</span> <b>{Math.max(0, remaining - cost)}</b>
+              {cost > 1 && <span> (kolase memakai {cost} frame)</span>}
+            </p>
+            <div className="cam-confirm-actions">
+              <button type="button" className="cam-link" onClick={() => setConfirming(false)}>
+                Periksa lagi
+              </button>
+              <button
+                type="button"
+                className="cam-send"
+                onClick={() => {
+                  setConfirming(false);
+                  onSend();
+                }}
+              >
+                Kirim sekarang
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
