@@ -5,12 +5,13 @@ import { checkInstagram, cleanInstagram } from '../../../lib/inputs.js';
 import { Checkbox, Field, Input, Select, Textarea } from '../../ui/Field.js';
 import { InstagramField, PhoneField } from '../../ui/fields.js';
 import { required, useFormErrors } from '../useFormErrors.js';
-import type { InvitedGuest, InvitedGuestInput } from '@shared/types';
+import type { GuestSide, InvitedGuest, InvitedGuestInput } from '@shared/types';
 
 
 export const emptyGuest = (): InvitedGuestInput => ({
   name: '',
   category: 'Keluarga',
+  side: '',
   pax: 2,
   phone: '',
   instagram: '',
@@ -23,6 +24,7 @@ export const emptyGuest = (): InvitedGuestInput => ({
 export const guestToInput = (g: InvitedGuest): InvitedGuestInput => ({
   name: g.name,
   category: g.category,
+  side: g.side ?? '',
   pax: g.pax,
   phone: g.phone || '',
   instagram: g.instagram || '',
@@ -93,6 +95,15 @@ export const GuestForm: React.FC<{ id: string; initial: InvitedGuestInput; onSub
           </Select>
         )}
       </Field>
+      <Field label="Pihak" hint="Tamu ini dari pihak mempelai mana.">
+        {(p) => (
+          <Select {...p} value={form.side ?? ''} onChange={(e) => set('side', e.target.value as GuestSide)}>
+            <option value="">Belum ditentukan</option>
+            <option value="GROOM">Pihak pria</option>
+            <option value="BRIDE">Pihak wanita</option>
+          </Select>
+        )}
+      </Field>
       <Field label="Jumlah kursi" error={errors.pax} hint="Batas jumlah orang yang bisa dicatat hadir.">
         {(p) => (
           <Input
@@ -142,9 +153,18 @@ export const IMPORT_COLUMNS = [
   { key: 'tableNumber', title: 'Meja', aliases: ['meja', 'table', 'no meja', 'nomor meja'] },
   { key: 'customNote', title: 'Catatan', aliases: ['catatan', 'note', 'notes', 'keterangan'] },
   { key: 'instagram', title: 'Instagram', aliases: ['instagram', 'ig'] },
+  { key: 'side', title: 'Pihak', aliases: ['pihak', 'sisi', 'side', 'pengantin', 'mempelai', 'pihak mempelai'] },
   { key: 'organization', title: 'Instansi', aliases: ['instansi', 'nama instansi', 'organisasi', 'perusahaan', 'institusi', 'organization', 'company'] },
 ] as const;
 type ImportKey = (typeof IMPORT_COLUMNS)[number]['key'];
+
+/** "Pria", "laki-laki", "groom" ... to the groom's side; "wanita", "perempuan", "bride" ... to the bride's. */
+const sideFromText = (raw: string): GuestSide => {
+  const v = norm(raw);
+  if (/\b(pria|laki|cowok|groom|suami)\b/.test(v)) return 'GROOM';
+  if (/\b(wanita|perempuan|cewek|bride|istri)\b/.test(v)) return 'BRIDE';
+  return '';
+};
 
 const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -182,6 +202,7 @@ export function parseGuestRows(rows: string[][]): { guests: InvitedGuestInput[];
     guests.push({
       name,
       category: get('category') || 'Umum',
+      side: sideFromText(get('side')),
       pax: seats >= 1 && seats <= 50 ? Math.round(seats) : 2,
       phone: parsed ? parsed.display : '',
       tableNumber: get('tableNumber'),

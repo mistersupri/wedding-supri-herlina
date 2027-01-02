@@ -122,6 +122,7 @@ export async function seedDatabase(db: Db, data: LegacyData = createDemoData()) 
         phone: g.phone || '',
         instagram: g.instagram || '',
         category: g.category || 'Umum',
+        side: g.side === 'GROOM' || g.side === 'BRIDE' ? g.side : '',
         pax: g.pax || 2,
         tableNumber: g.tableNumber || '',
         organization: g.organization || '',

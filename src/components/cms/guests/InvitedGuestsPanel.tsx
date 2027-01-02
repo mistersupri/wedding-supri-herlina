@@ -27,6 +27,8 @@ import { EmptyState, ErrorState, LoadingState, Spinner } from '../../ui/StateVie
 import type { GuestBulkAction, GuestListQuery, InvitedGuest, InvitedGuestInput } from '@shared/types';
 
 const PAGE_SIZES = [15, 30, 50, 100];
+const SIDE_FILTER_LABEL = { ALL: '', GROOM: 'Pihak pria', BRIDE: 'Pihak wanita', NONE: 'Pihak belum ditentukan' } as const;
+
 type Edit = { kind: 'category' | 'pax' | 'table'; value: string } | null;
 
 /** Every guest matching the filters, fetched page by page (for export and the sending queue). */
@@ -49,6 +51,7 @@ export const InvitedGuestsPanel: React.FC = () => {
   const [attendance, setAttendance] = useState<'ALL' | 'CHECKED_IN' | 'NOT_CHECKED_IN'>('ALL');
   const [opened, setOpened] = useState<'ALL' | 'OPENED' | 'UNOPENED'>('ALL');
   const [rsvp, setRsvp] = useState<'ALL' | 'REPLIED' | 'NOT_REPLIED'>('ALL');
+  const [side, setSide] = useState<NonNullable<GuestListQuery['side']>>('ALL');
   const [sort, setSort] = useState<NonNullable<GuestListQuery['sort']>>('NAME');
   const [pageSize, setPageSize] = useState(15);
   const [page, setPage] = useState(1);
@@ -68,7 +71,7 @@ export const InvitedGuestsPanel: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const q = useDebounce(search, 300).trim();
 
-  const params: GuestListQuery = { search: q, category, sent, attendance, opened, rsvp, sort };
+  const params: GuestListQuery = { search: q, category, side, sent, attendance, opened, rsvp, sort };
   const filterKey = JSON.stringify(params);
   // A new search or filter starts at page 1; an old selection stays only while the list is unchanged.
   useEffect(() => {
@@ -187,8 +190,8 @@ export const InvitedGuestsPanel: React.FC = () => {
     try {
       const list = selected.size ? await selectedGuests() : await fetchAllMatching(params);
       const rows = [
-        ['Nama', 'Kategori', 'Kursi', 'Telepon', 'Instansi', 'Meja', 'Catatan', 'Instagram', 'Kode', 'Terkirim', 'Dibuka', 'Terakhir dibuka', 'Hadir'],
-        ...list.map((g) => [g.name, g.category, String(g.pax), g.phone || '', g.organization || '', g.tableNumber || '', g.customNote || '', g.instagram || '', g.slug, g.invitationSent ? 'ya' : '', g.firstOpenedAt ? 'ya' : '', g.lastOpenedAt ? formatDateTime(g.lastOpenedAt) : '', g.isCheckedIn ? 'ya' : '']),
+        ['Nama', 'Kategori', 'Pihak', 'Kursi', 'Telepon', 'Instansi', 'Meja', 'Catatan', 'Instagram', 'Kode', 'Terkirim', 'Dibuka', 'Terakhir dibuka', 'Hadir'],
+        ...list.map((g) => [g.name, g.category, g.side === 'GROOM' ? 'Pria' : g.side === 'BRIDE' ? 'Wanita' : '', String(g.pax), g.phone || '', g.organization || '', g.tableNumber || '', g.customNote || '', g.instagram || '', g.slug, g.invitationSent ? 'ya' : '', g.firstOpenedAt ? 'ya' : '', g.lastOpenedAt ? formatDateTime(g.lastOpenedAt) : '', g.isCheckedIn ? 'ya' : '']),
       ];
       const url = URL.createObjectURL(buildXlsx(rows, 'Tamu', [26, 14, 8, 20, 10, 28, 18, 8, 10, 10, 20, 8]));
       const a = Object.assign(document.createElement('a'), { href: url, download: 'daftar-tamu.xlsx' });
@@ -214,9 +217,10 @@ export const InvitedGuestsPanel: React.FC = () => {
       setBusy(false);
     }
   };
-  const filterCount = [category !== 'ALL', sent !== 'ALL', opened !== 'ALL', rsvp !== 'ALL', attendance !== 'ALL', sort !== 'NAME'].filter(Boolean).length;
+  const filterCount = [category !== 'ALL', side !== 'ALL', sent !== 'ALL', opened !== 'ALL', rsvp !== 'ALL', attendance !== 'ALL', sort !== 'NAME'].filter(Boolean).length;
   const resetFilters = () => {
     setCategory('ALL');
+    setSide('ALL');
     setSent('ALL');
     setOpened('ALL');
     setRsvp('ALL');
@@ -225,13 +229,14 @@ export const InvitedGuestsPanel: React.FC = () => {
   };
   const activeChips: { label: string; clear: () => void }[] = [
     ...(category !== 'ALL' ? [{ label: category, clear: () => setCategory('ALL') }] : []),
+    ...(side !== 'ALL' ? [{ label: SIDE_FILTER_LABEL[side], clear: () => setSide('ALL') }] : []),
     ...(sent !== 'ALL' ? [{ label: sent === 'SENT' ? 'Sudah dikirim' : 'Belum dikirim', clear: () => setSent('ALL') }] : []),
     ...(opened !== 'ALL' ? [{ label: opened === 'OPENED' ? 'Sudah dibuka' : 'Belum dibuka', clear: () => setOpened('ALL') }] : []),
     ...(rsvp !== 'ALL' ? [{ label: rsvp === 'REPLIED' ? 'Sudah RSVP' : 'Belum RSVP', clear: () => setRsvp('ALL') }] : []),
     ...(attendance !== 'ALL' ? [{ label: attendance === 'CHECKED_IN' ? 'Sudah hadir' : 'Belum hadir', clear: () => setAttendance('ALL') }] : []),
   ];
 
-  const filtersActive = Boolean(q) || category !== 'ALL' || sent !== 'ALL' || opened !== 'ALL' || rsvp !== 'ALL' || attendance !== 'ALL';
+  const filtersActive = Boolean(q) || category !== 'ALL' || side !== 'ALL' || sent !== 'ALL' || opened !== 'ALL' || rsvp !== 'ALL' || attendance !== 'ALL';
 
   return (
     <div>
@@ -349,6 +354,12 @@ export const InvitedGuestsPanel: React.FC = () => {
             <Button variant="secondary" size="sm" onClick={() => setBulkEdit({ kind: 'category', value: categories[0] ?? 'Umum' })}>
               <Tag className="h-4 w-4" aria-hidden="true" /> Kategori
             </Button>
+            <Button variant="secondary" size="sm" disabled={bulk.isPending} onClick={() => bulk.mutate({ action: 'side', value: 'GROOM' })}>
+              Pihak pria
+            </Button>
+            <Button variant="secondary" size="sm" disabled={bulk.isPending} onClick={() => bulk.mutate({ action: 'side', value: 'BRIDE' })}>
+              Pihak wanita
+            </Button>
             <Button variant="secondary" size="sm" onClick={() => setBulkEdit({ kind: 'pax', value: '2' })}>
               <Users className="h-4 w-4" aria-hidden="true" /> Kursi
             </Button>
@@ -423,7 +434,7 @@ export const InvitedGuestsPanel: React.FC = () => {
                       </div>
                       {g.organization && <p className="mt-0.5 text-sm break-words text-ink">{g.organization}</p>}
                       <p className="mt-0.5 text-sm break-words text-ink-soft">
-                        {g.category} · {g.pax} kursi{g.tableNumber ? ` · ${g.tableNumber}` : ''}
+                        {g.category}{g.side ? ` · ${g.side === 'GROOM' ? 'Pihak pria' : 'Pihak wanita'}` : ''} · {g.pax} kursi{g.tableNumber ? ` · ${g.tableNumber}` : ''}
                         {g.phone ? ` · ${g.phone}` : ''}
                       </p>
                     </div>
@@ -510,6 +521,16 @@ export const InvitedGuestsPanel: React.FC = () => {
                 {categories.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
+              </Select>
+            )}
+          </Field>
+          <Field label="Pihak">
+            {(p) => (
+              <Select {...p} value={side} onChange={(e) => setSide(e.target.value as typeof side)}>
+                <option value="ALL">Semua</option>
+                <option value="GROOM">Pihak pria</option>
+                <option value="BRIDE">Pihak wanita</option>
+                <option value="NONE">Belum ditentukan</option>
               </Select>
             )}
           </Field>

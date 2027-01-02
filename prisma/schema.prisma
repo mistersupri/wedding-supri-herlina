@@ -158,6 +158,8 @@ model InvitedGuest {
   phone            String         @default("")
   instagram        String         @default("")
   category         String         @default("Umum")
+  /// Whose guest this is: GROOM, BRIDE, or empty when not set.
+  side             String         @default("")
   pax              Int            @default(2)
   tableNumber      String         @default("")
   organization     String         @default("")

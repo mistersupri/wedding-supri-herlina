@@ -194,6 +194,7 @@ export function cmsRoutes(s: Services): Router {
         pageSize: Number(q.pageSize),
         search: String(q.search || ''),
         category: String(q.category || 'ALL'),
+        side: String(q.side || 'ALL') as 'ALL',
         sent: String(q.sent || 'ALL') as 'ALL',
         attendance: String(q.attendance || 'ALL') as 'ALL',
         opened: String(q.opened || 'ALL') as 'ALL',

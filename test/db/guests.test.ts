@@ -268,4 +268,18 @@ describe('RSVP filters', () => {
     await ctx.services.invitation.saveTheme({ singleDevice: false });
     expect(await guests().verify(g.slug, 'phone-1')).toMatchObject({ isValid: true });
   });
+
+  it('records whose guest this is, filters by it and sets it in bulk', async () => {
+    const a = await guests().create({ name: 'Andi', side: 'GROOM' });
+    const b = await guests().create({ name: 'Bela', side: 'BRIDE' });
+    const c = await guests().create({ name: 'Caca', side: 'salah' as never });
+    expect(c.side).toBe('');
+    const names = async (side: 'GROOM' | 'BRIDE' | 'NONE') => (await guests().page({ side })).data.map((g) => g.name);
+    expect(await names('GROOM')).toEqual(['Andi']);
+    expect(await names('BRIDE')).toEqual(['Bela']);
+    expect(await names('NONE')).toEqual(['Caca']);
+    expect(await guests().bulk([c.id, a.id], { action: 'side', value: 'BRIDE' })).toEqual({ count: 2 });
+    expect(await names('BRIDE')).toEqual(['Andi', 'Bela', 'Caca']);
+    expect((await guests().update(b.id, { side: 'GROOM' }))!.side).toBe('GROOM');
+  });
 });

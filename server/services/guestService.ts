@@ -3,7 +3,7 @@ import { HttpError, badRequest, notFound } from '../http/http.js';
 import { parsePhone } from '../../shared/phone.js';
 import { cleanInstagram, isInstagramHandle } from '../../shared/handles.js';
 import type { invitedGuestRepository } from '../repositories/guestRepositories.js';
-import type { AttendanceStatus, GuestBulkAction, GuestListPage, GuestListQuery, InvitedGuest, InvitedGuestInput, PresensiStats, PublicGuest } from '../../shared/types.js';
+import type { AttendanceStatus, GuestBulkAction, GuestListPage, GuestListQuery, GuestSide, InvitedGuest, InvitedGuestInput, PresensiStats, PublicGuest } from '../../shared/types.js';
 
 const SLUG_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
@@ -60,6 +60,7 @@ function editableFields(patch: Record<string, unknown>) {
   if (patch.phone !== undefined) out.phone = phoneValue(patch.phone);
   if (patch.instagram !== undefined) out.instagram = instagramValue(patch.instagram);
   if (patch.category !== undefined) out.category = text(patch.category, 40) || 'Umum';
+  if (patch.side !== undefined) out.side = sideValue(patch.side);
   if (patch.pax !== undefined) out.pax = wholeNumber(patch.pax, 1, 50) ?? 2;
   if (patch.tableNumber !== undefined) out.tableNumber = text(patch.tableNumber, 40);
   if (patch.organization !== undefined) out.organization = text(patch.organization, 120);
@@ -79,11 +80,14 @@ const orBlank = (lenient: boolean, fn: () => string) => {
   }
 };
 
+const sideValue = (v: unknown): GuestSide => (v === 'GROOM' || v === 'BRIDE' ? v : '');
+
 const cleanInput = (input: InvitedGuestInput, lenient = false) => ({
   name: input.name.trim().slice(0, 120),
   phone: orBlank(lenient, () => phoneValue(input.phone)),
   instagram: orBlank(lenient, () => instagramValue(input.instagram)),
   category: text(input.category, 40) || 'Umum',
+  side: sideValue(input.side),
   pax: Math.min(50, Math.max(1, Number(input.pax) || 2)),
   tableNumber: text(input.tableNumber, 40),
   organization: text(input.organization, 120),
@@ -169,6 +173,7 @@ export function guestService(
       const matched = all.filter(
         (g) =>
           (!category || g.category.toLowerCase() === category) &&
+          (!query.side || query.side === 'ALL' || (query.side === 'NONE' ? !g.side : g.side === query.side)) &&
           (!query.sent || query.sent === 'ALL' || (query.sent === 'SENT') === Boolean(g.invitationSent)) &&
           (!query.attendance || query.attendance === 'ALL' || (query.attendance === 'CHECKED_IN') === g.isCheckedIn) &&
           (!query.opened || query.opened === 'ALL' || (query.opened === 'OPENED') === Boolean(g.firstOpenedAt)) &&
@@ -210,6 +215,8 @@ export function guestService(
           if (!value) throw badRequest('Kategori wajib diisi.');
           return { count: await repo.updateMany(unique, { category: value }) };
         }
+        case 'side':
+          return { count: await repo.updateMany(unique, { side: sideValue(op.value) }) };
         case 'pax': {
           const pax = wholeNumber(op.value, 1, 50);
           if (pax === undefined) throw badRequest('Jumlah kursi tidak valid.');

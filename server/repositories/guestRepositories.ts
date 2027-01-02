@@ -121,8 +121,9 @@ export function wishRepository(db: Db) {
 // --- Invited guests (4-character codes) ---
 
 type InvitedRow = Awaited<ReturnType<Db['invitedGuest']['create']>>;
-const toInvited = ({ deviceId, deviceBoundAt: _bound, ...r }: InvitedRow): InvitedGuest => ({
+const toInvited = ({ deviceId, deviceBoundAt: _bound, side, ...r }: InvitedRow): InvitedGuest => ({
   ...r,
+  side: side === 'GROOM' || side === 'BRIDE' ? side : '',
   deviceBound: deviceId !== '',
   invitationSentAt: iso(r.invitationSentAt),
   firstOpenedAt: iso(r.firstOpenedAt),

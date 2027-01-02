@@ -166,6 +166,9 @@ export interface AdminUser {
   createdAt: string;
 }
 
+/** Whose guest: the groom's (pria), the bride's (wanita), or not set. */
+export type GuestSide = 'GROOM' | 'BRIDE' | '';
+
 export interface InvitedGuest {
   id: string;
   name: string;
@@ -174,6 +177,7 @@ export interface InvitedGuest {
   phone?: string;
   instagram?: string;
   category: string;
+  side?: GuestSide;
   /** Seats allocated to this invitation. */
   pax: number;
   tableNumber?: string;
@@ -353,6 +357,7 @@ export interface GuestListQuery {
   pageSize?: number;
   search?: string;
   category?: string;
+  side?: 'ALL' | 'GROOM' | 'BRIDE' | 'NONE';
   sent?: 'ALL' | 'SENT' | 'UNSENT';
   attendance?: 'ALL' | 'CHECKED_IN' | 'NOT_CHECKED_IN';
   /** Whether the guest has opened the invitation. */
@@ -383,6 +388,7 @@ export type GuestBulkAction =
   | { action: 'sent'; value: boolean }
   | { action: 'category'; value: string }
   | { action: 'pax'; value: number }
+  | { action: 'side'; value: GuestSide }
   | { action: 'table'; value: string }
   /** Back to "not opened yet": the open times and count are cleared. */
   | { action: 'unopened' }
@@ -390,7 +396,7 @@ export type GuestBulkAction =
   | { action: 'resetDevice' };
 
 export type InvitedGuestInput = Partial<
-  Pick<InvitedGuest, 'slug' | 'phone' | 'instagram' | 'category' | 'pax' | 'tableNumber' | 'organization' | 'customNote' | 'invitationSent'>
+  Pick<InvitedGuest, 'slug' | 'phone' | 'instagram' | 'category' | 'side' | 'pax' | 'tableNumber' | 'organization' | 'customNote' | 'invitationSent'>
 > & { name: string };
 
 /** Automatic WhatsApp sending (Evolution API). The API key itself never leaves the server. */

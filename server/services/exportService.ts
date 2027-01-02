@@ -20,13 +20,14 @@ export function exportService(deps: {
     async guestsCsv(origin: string) {
       const guests = await deps.guests.list();
       return toCsv(
-        ['Kode', 'Nama', 'Kategori', 'Kursi', 'Telepon', 'Instagram', 'Meja', 'Instansi', 'Catatan', 'Undangan terkirim', 'Waktu kirim', 'Undangan dibuka', 'Pertama dibuka', 'Terakhir dibuka', 'Kali dibuka', 'Hadir', 'Waktu check-in', 'Metode', 'Jumlah hadir', 'Souvenir', 'Tautan undangan'],
+        ['Kode', 'Nama', 'Kategori', 'Pihak', 'Kursi', 'Telepon', 'Instagram', 'Meja', 'Instansi', 'Catatan', 'Undangan terkirim', 'Waktu kirim', 'Undangan dibuka', 'Pertama dibuka', 'Terakhir dibuka', 'Kali dibuka', 'Hadir', 'Waktu check-in', 'Metode', 'Jumlah hadir', 'Souvenir', 'Tautan undangan'],
         [...guests]
           .sort((a, b) => a.name.localeCompare(b.name, 'id'))
           .map((g) => [
             g.slug,
             g.name,
             g.category,
+            g.side === 'GROOM' ? 'Pria' : g.side === 'BRIDE' ? 'Wanita' : '',
             g.pax,
             phoneCell(g.phone),
             g.instagram,

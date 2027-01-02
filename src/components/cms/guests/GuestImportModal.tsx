@@ -140,7 +140,7 @@ export const GuestImportModal: React.FC<{
       </div>
 
       <div className="mt-4">
-        <Field label="Atau tempel di sini" hint="Satu tamu per baris. Kolom: Nama, Kategori, Kursi, Telepon, Meja, Catatan, Instagram, Instansi. Baris pertama boleh berisi judul kolom, urutannya bebas. Hanya nama yang wajib.">
+        <Field label="Atau tempel di sini" hint="Satu tamu per baris. Kolom: Nama, Kategori, Kursi, Telepon, Meja, Catatan, Instagram, Pihak (pria atau wanita), Instansi. Baris pertama boleh berisi judul kolom, urutannya bebas. Hanya nama yang wajib.">
           {(p) => (
             <Textarea
               {...p}
@@ -167,7 +167,7 @@ export const GuestImportModal: React.FC<{
               <table className="w-full min-w-[34rem] text-left text-[13px]">
                 <thead className="bg-paper-2 text-ink-soft">
                   <tr>
-                    {['Nama', 'Kategori', 'Kursi', 'Telepon', 'Instansi', 'Meja'].map((h) => (
+                    {['Nama', 'Kategori', 'Pihak', 'Kursi', 'Telepon', 'Instansi', 'Meja'].map((h) => (
                       <th key={h} className="px-2.5 py-1.5 font-semibold">
                         {h}
                       </th>
@@ -179,6 +179,7 @@ export const GuestImportModal: React.FC<{
                     <tr key={i}>
                       <td className="px-2.5 py-1.5">{g.name}</td>
                       <td className="px-2.5 py-1.5">{g.category}</td>
+                      <td className="px-2.5 py-1.5">{g.side === 'GROOM' ? 'Pria' : g.side === 'BRIDE' ? 'Wanita' : '–'}</td>
                       <td className="px-2.5 py-1.5">{g.pax}</td>
                       <td className="px-2.5 py-1.5">{g.phone || '–'}</td>
                       <td className="px-2.5 py-1.5">{g.organization || '–'}</td>
