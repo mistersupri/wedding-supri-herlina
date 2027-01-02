@@ -23,10 +23,10 @@ function download(blob: Blob, name: string) {
 export function downloadGuestTemplate() {
   const rows = [
     IMPORT_COLUMNS.map((c) => c.title as string),
-    ['Budi Santoso', 'Keluarga', '2', '0812-3456-7890', 'A1', 'Teman kuliah', 'budi.santoso', 'PT Maju Jaya'],
-    ['Siti Aminah & Suami', 'Sahabat', '2', '+62 813 9876 5432', 'A2', '', '', ''],
+    ['Budi Santoso', 'Pria', 'Keluarga', 'PT Maju Jaya', 'A1', '2', '0812-3456-7890', 'budi.santoso', 'Teman kuliah'],
+    ['Siti Aminah & Suami', 'Wanita', 'Sahabat', '', 'A2', '2', '+62 813 9876 5432', '', ''],
   ];
-  download(buildXlsx(rows, 'Tamu', [26, 14, 8, 20, 10, 28, 18, 26]), 'template-daftar-tamu.xlsx');
+  download(buildXlsx(rows, 'Tamu', [26, 10, 14, 26, 10, 8, 20, 18, 28]), 'template-daftar-tamu.xlsx');
 }
 
 /** Import from an Excel / CSV file, or from text pasted out of a spreadsheet. Shows what was read before anything is saved. */
@@ -140,7 +140,7 @@ export const GuestImportModal: React.FC<{
       </div>
 
       <div className="mt-4">
-        <Field label="Atau tempel di sini" hint="Satu tamu per baris. Kolom: Nama, Kategori, Kursi, Telepon, Meja, Catatan, Instagram, Pihak (pria atau wanita), Instansi. Baris pertama boleh berisi judul kolom, urutannya bebas. Hanya nama yang wajib.">
+        <Field label="Atau tempel di sini" hint="Satu tamu per baris. Urutan kolom: Nama, Pihak (pria atau wanita), Kategori, Instansi, Meja, Kursi, Telepon, Instagram, Catatan. Baris pertama boleh berisi judul kolom, urutannya bebas. Hanya nama yang wajib.">
           {(p) => (
             <Textarea
               {...p}
@@ -148,7 +148,7 @@ export const GuestImportModal: React.FC<{
               value={pasted}
               onChange={(e) => setPasted(e.target.value)}
               className="font-mono text-sm"
-              placeholder={'Budi Santoso, VIP, 2, 0812-3456-7890, Meja A1\nSiti Aminah & Suami, Sahabat, 2'}
+              placeholder={'Budi Santoso, Pria, VIP, PT Maju Jaya, A1, 2, 0812-3456-7890\nSiti Aminah & Suami, Wanita, Sahabat'}
               spellCheck={false}
             />
           )}
@@ -167,7 +167,7 @@ export const GuestImportModal: React.FC<{
               <table className="w-full min-w-[34rem] text-left text-[13px]">
                 <thead className="bg-paper-2 text-ink-soft">
                   <tr>
-                    {['Nama', 'Kategori', 'Pihak', 'Kursi', 'Telepon', 'Instansi', 'Meja'].map((h) => (
+                    {['Nama', 'Pihak', 'Kategori', 'Instansi', 'Meja', 'Kursi', 'Telepon'].map((h) => (
                       <th key={h} className="px-2.5 py-1.5 font-semibold">
                         {h}
                       </th>
@@ -178,12 +178,12 @@ export const GuestImportModal: React.FC<{
                   {guests.slice(0, PREVIEW_ROWS).map((g, i) => (
                     <tr key={i}>
                       <td className="px-2.5 py-1.5">{g.name}</td>
-                      <td className="px-2.5 py-1.5">{g.category}</td>
                       <td className="px-2.5 py-1.5">{g.side === 'GROOM' ? 'Pria' : g.side === 'BRIDE' ? 'Wanita' : '–'}</td>
-                      <td className="px-2.5 py-1.5">{g.pax}</td>
-                      <td className="px-2.5 py-1.5">{g.phone || '–'}</td>
+                      <td className="px-2.5 py-1.5">{g.category}</td>
                       <td className="px-2.5 py-1.5">{g.organization || '–'}</td>
                       <td className="px-2.5 py-1.5">{g.tableNumber || '–'}</td>
+                      <td className="px-2.5 py-1.5">{g.pax}</td>
+                      <td className="px-2.5 py-1.5">{g.phone || '–'}</td>
                     </tr>
                   ))}
                 </tbody>

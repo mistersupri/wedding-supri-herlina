@@ -147,14 +147,14 @@ export const GuestForm: React.FC<{ id: string; initial: InvitedGuestInput; onSub
 /** Column titles the import understands (case and punctuation ignored), in the order of the template. */
 export const IMPORT_COLUMNS = [
   { key: 'name', title: 'Nama', aliases: ['nama', 'name', 'nama tamu'] },
+  { key: 'side', title: 'Pihak', aliases: ['pihak', 'sisi', 'side', 'pengantin', 'mempelai', 'pihak mempelai'] },
   { key: 'category', title: 'Kategori', aliases: ['kategori', 'category', 'grup', 'group'] },
+  { key: 'organization', title: 'Instansi', aliases: ['instansi', 'nama instansi', 'organisasi', 'perusahaan', 'institusi', 'organization', 'company'] },
+  { key: 'tableNumber', title: 'Meja', aliases: ['meja', 'table', 'no meja', 'nomor meja'] },
   { key: 'pax', title: 'Kursi', aliases: ['kursi', 'pax', 'jumlah', 'jumlah kursi', 'seat', 'seats'] },
   { key: 'phone', title: 'Telepon', aliases: ['telepon', 'telp', 'no telepon', 'nomor telepon', 'hp', 'no hp', 'nomor hp', 'wa', 'whatsapp', 'phone'] },
-  { key: 'tableNumber', title: 'Meja', aliases: ['meja', 'table', 'no meja', 'nomor meja'] },
-  { key: 'customNote', title: 'Catatan', aliases: ['catatan', 'note', 'notes', 'keterangan'] },
   { key: 'instagram', title: 'Instagram', aliases: ['instagram', 'ig'] },
-  { key: 'side', title: 'Pihak', aliases: ['pihak', 'sisi', 'side', 'pengantin', 'mempelai', 'pihak mempelai'] },
-  { key: 'organization', title: 'Instansi', aliases: ['instansi', 'nama instansi', 'organisasi', 'perusahaan', 'institusi', 'organization', 'company'] },
+  { key: 'customNote', title: 'Catatan', aliases: ['catatan', 'note', 'notes', 'keterangan'] },
 ] as const;
 type ImportKey = (typeof IMPORT_COLUMNS)[number]['key'];
 
@@ -170,7 +170,7 @@ const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(
 
 /**
  * Rows of cells (from a pasted list, a CSV or an Excel sheet) to guests. A first row of known column titles
- * (Nama, Kategori, Kursi, Telepon, Meja, Catatan, Instagram, Instansi, in any order) picks the columns; without titles the
+ * (Nama, Pihak, Kategori, Instansi, Meja, Kursi, Telepon, Instagram, Catatan, in any order) picks the columns; without titles the
  * order is that of the template. Only the name is required. Numbers and Instagram names are tidied, and anything
  * that cannot be read is reported in `issues` (and left blank) instead of failing the whole list.
  */

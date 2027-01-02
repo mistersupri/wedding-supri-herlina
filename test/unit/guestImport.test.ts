@@ -25,13 +25,26 @@ describe('guest import rows', () => {
 
   it('falls back to the template order without titles and reports unreadable cells', () => {
     const { guests, issues, hasHeader } = parseGuestRows([
-      ['Budi', 'VIP', '99', 'abc', 'B2'],
-      ['', 'Umum'],
+      ['Budi', 'Pria', 'VIP', 'PT Maju', 'B2', '99', 'abc', 'bud.i', 'Teman'],
+      ['', 'Wanita', 'Umum'],
     ]);
     expect(hasHeader).toBe(false);
     expect(guests).toHaveLength(1);
-    expect(guests[0]).toMatchObject({ name: 'Budi', category: 'VIP', pax: 2, phone: '', tableNumber: 'B2' });
+    expect(guests[0]).toMatchObject({ name: 'Budi', side: 'GROOM', category: 'VIP', organization: 'PT Maju', tableNumber: 'B2', pax: 2, phone: '', instagram: 'bud.i', customNote: 'Teman' });
     expect(issues).toHaveLength(2);
+  });
+
+  it('reads the side from words people use, and a full row in the file\'s column order', () => {
+    const { guests, issues } = parseGuestRows([
+      ['Nama', 'Pihak', 'Kategori', 'Instansi', 'Meja', 'Kursi', 'Telepon', 'Instagram', 'Catatan'],
+      ['Ani', 'Wanita', 'Sahabat', 'CV Sinar', 'A2', '3', '0812-3456-7890', '@ani', 'Vegetarian'],
+      ['Bayu', 'pihak pria', 'Keluarga', '', '', '', '', '', ''],
+      ['Candra', 'perempuan', '', '', '', '', '', '', ''],
+      ['Dodi', '?', '', '', '', '', '', '', ''],
+    ]);
+    expect(issues).toEqual([]);
+    expect(guests.map((g) => g.side)).toEqual(['BRIDE', 'GROOM', 'BRIDE', '']);
+    expect(guests[0]).toMatchObject({ category: 'Sahabat', organization: 'CV Sinar', tableNumber: 'A2', pax: 3, phone: '0812-3456-7890', instagram: 'ani', customNote: 'Vegetarian' });
   });
 
   it('still reads pasted lines', () => {
