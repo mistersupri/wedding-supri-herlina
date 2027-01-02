@@ -39,6 +39,18 @@ export function publicRoutes(s: Services): Router {
     }, 'Gagal mengirim ucapan.'),
   );
 
+  // A category link: the visitor picks their own name among the category's guests.
+  router.get(
+    '/public/category/:token',
+    limits.verifyCode,
+    route(async (req) => ({ data: await s.categories.linkInfo(req.params.token) }), 'Gagal memuat daftar nama.'),
+  );
+  router.post(
+    '/public/category/:token/pick',
+    limits.verifyCode,
+    route((req) => s.categories.pick(req.params.token, req.body?.guestId, deviceOf(req)), 'Gagal memilih nama.'),
+  );
+
   router.get(
     '/public/guest/:slug',
     limits.verifyCode,

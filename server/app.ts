@@ -23,6 +23,8 @@ import { guestService } from './services/guestService.js';
 import { guestbookService } from './services/guestbookService.js';
 import { invitationService } from './services/invitationService.js';
 import { photoMomentService } from './services/photoMomentService.js';
+import { categoryService } from './services/categoryService.js';
+import { categoryRepository } from './repositories/categoryRepository.js';
 import { whatsappBlastService } from './services/whatsappBlastService.js';
 import { whatsappRepository } from './repositories/whatsappRepository.js';
 import { seedDatabase } from './db/seed.js';
@@ -71,6 +73,7 @@ export function createServices(db: Db, options: { whatsappFetch?: typeof fetch; 
       settings: cameraSettings,
       guests: invitedGuests,
     }),
+    categories: categoryService({ repo: categoryRepository(db), guestService: guestsService }),
     whatsapp: whatsappBlastService({ repo: whatsappRepository(db), guests: invitedGuests, fetch: options.whatsappFetch, now: options.now, random: options.random }),
     exports: exportService({ guests: invitedGuests, wishes, moments: photoMomentRepository(db), uploadDir: config.uploadDir }),
     auth: authService(adminRepository(db)),

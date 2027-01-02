@@ -266,6 +266,28 @@ export function cmsRoutes(s: Services): Router {
     route(async () => ({ data: await s.guests.stats() }), 'Gagal memuat statistik.'),
   );
 
+  // --- Guest categories ---
+  router.get('/cms/guest-categories', route(async () => ({ data: await s.categories.list() }), 'Gagal memuat kategori.'));
+  router.post(
+    '/cms/guest-categories',
+    route(async (req, res) => {
+      const data = await s.categories.create(req.body || {});
+      res.status(201).json({ success: true, message: 'Kategori ditambahkan.', data });
+    }, 'Gagal menambah kategori.'),
+  );
+  router.put(
+    '/cms/guest-categories/:id',
+    route(async (req) => ({ message: 'Kategori diubah.', data: await s.categories.rename(req.params.id, req.body || {}) }), 'Gagal mengubah kategori.'),
+  );
+  router.post(
+    '/cms/guest-categories/:id/renew-link',
+    route(async (req) => ({ message: 'Tautan kategori diganti.', data: await s.categories.renewLink(req.params.id) }), 'Gagal mengganti tautan kategori.'),
+  );
+  router.delete(
+    '/cms/guest-categories/:id',
+    route(async (req) => ({ message: 'Kategori dihapus.', data: await s.categories.remove(req.params.id, req.body || {}) }), 'Gagal menghapus kategori.'),
+  );
+
   // --- Automatic WhatsApp sending ---
   router.get('/cms/whatsapp/settings', route(async () => ({ data: await s.whatsapp.settings() }), 'Gagal memuat pengaturan WhatsApp.'));
   router.put(

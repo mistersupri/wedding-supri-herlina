@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useCategoryNames } from './useCategoryNames.js';
 import { parsePhone } from '@shared/phone';
 import { checkInstagram, cleanInstagram } from '../../../lib/inputs.js';
 import { Checkbox, Field, Input, Select, Textarea } from '../../ui/Field.js';
@@ -6,7 +7,6 @@ import { InstagramField, PhoneField } from '../../ui/fields.js';
 import { required, useFormErrors } from '../useFormErrors.js';
 import type { InvitedGuest, InvitedGuestInput } from '@shared/types';
 
-export const GUEST_CATEGORIES = ['Keluarga', 'Sahabat', 'VIP', 'Rekan Kerja', 'Umum'];
 
 export const emptyGuest = (): InvitedGuestInput => ({
   name: '',
@@ -38,6 +38,8 @@ export const GuestForm: React.FC<{ id: string; initial: InvitedGuestInput; onSub
   onSubmit,
 }) => {
   const [form, setForm] = useState(initial);
+  const current = useMemo(() => [form.category], [form.category]);
+  const categoryNames = useCategoryNames(current);
   const { errors, clear, validate, formRef } = useFormErrors<'name' | 'phone' | 'instagram' | 'pax'>();
   const set = <K extends keyof InvitedGuestInput>(key: K, value: InvitedGuestInput[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -85,7 +87,7 @@ export const GuestForm: React.FC<{ id: string; initial: InvitedGuestInput; onSub
       <Field label="Kategori">
         {(p) => (
           <Select {...p} value={form.category} onChange={(e) => set('category', e.target.value)}>
-            {GUEST_CATEGORIES.map((c) => (
+            {categoryNames.map((c) => (
               <option key={c}>{c}</option>
             ))}
           </Select>

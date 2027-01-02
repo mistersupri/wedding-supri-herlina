@@ -7,7 +7,9 @@ export function readInvitationParams() {
   const params = new URLSearchParams(window.location.search);
   const name = params.get('to') || params.get('guest') || params.get('nama') || '';
   const code = (params.get('c') || params.get('code') || params.get('slug') || params.get('u') || '').trim().toUpperCase();
-  return { name: name.trim(), code: code.length === 4 ? code : '' };
+  // `k` is the secret of a category link: the visitor then picks their own name instead of holding a personal code.
+  const category = (params.get('k') || '').trim();
+  return { name: name.trim(), code: code.length === 4 ? code : '', category };
 }
 
 export function loadStoredGuest(): PublicGuest | null {
@@ -32,6 +34,7 @@ export function writeInvitationParams(guest: PublicGuest) {
   const url = new URL(window.location.href);
   url.searchParams.set('to', guest.name);
   url.searchParams.set('c', guest.slug);
+  url.searchParams.delete('k');
   window.history.replaceState({}, '', url.toString());
 }
 

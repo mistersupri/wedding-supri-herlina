@@ -2,6 +2,8 @@ import { deviceId, readLocal, writeLocal } from './guestSession.js';
 import type {
   AdminUser,
   AttendanceSettings,
+  CategoryLinkInfo,
+  GuestCategoryInfo,
   WhatsappEnqueueResult,
   WhatsappSettings,
   WhatsappSettingsInput,
@@ -229,6 +231,19 @@ export const publicApi = {
     await publicRequest('/public/opened', jsonInit('POST', { code: code.trim().toUpperCase() }));
   },
 
+  /** The names a category link offers. Rejects when the link is not known. */
+  categoryLink: async (token: string) => (await publicRequest(`/public/category/${encodeURIComponent(token)}`)).data as CategoryLinkInfo,
+
+  /** The visitor of a category link says who they are. Never throws, like `verifyCode`. */
+  pickFromCategory: async (token: string, guestId: string): Promise<GuestAccessVerification> => {
+    try {
+      const json = await publicRequest(`/public/category/${encodeURIComponent(token)}/pick`, jsonInit('POST', { guestId }));
+      return { isValid: Boolean(json.isValid), guest: json.guest || null, message: json.message, answered: true, deviceLocked: json.deviceLocked === true };
+    } catch (err) {
+      return { isValid: false, guest: null, message: (err as Error).message, offline: (err as ApiError).offline === true };
+    }
+  },
+
   /** Never throws: a network failure reads as "not verified". */
   verifyCode: async (code: string): Promise<GuestAccessVerification> => {
     try {
@@ -306,6 +321,14 @@ export const cmsApi = {
   theme: {
     get: () => adminData<ThemeSettings>('/cms/theme'),
     save: (input: Partial<ThemeSettings>) => adminData<ThemeSettings>('/cms/theme', jsonInit('PUT', input)),
+  },
+
+  categories: {
+    list: () => adminData<GuestCategoryInfo[]>('/cms/guest-categories'),
+    create: (name: string) => adminData<GuestCategoryInfo>('/cms/guest-categories', jsonInit('POST', { name })),
+    rename: (id: string, name: string) => adminData<GuestCategoryInfo>(`/cms/guest-categories/${id}`, jsonInit('PUT', { name })),
+    remove: (id: string, moveTo: string) => adminData<{ moved: number }>(`/cms/guest-categories/${id}`, jsonInit('DELETE', { moveTo })),
+    renewLink: (id: string) => adminData<GuestCategoryInfo>(`/cms/guest-categories/${id}/renew-link`, jsonInit('POST')),
   },
 
   whatsapp: {

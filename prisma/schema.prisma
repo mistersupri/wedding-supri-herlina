@@ -142,6 +142,15 @@ model GuestWish {
   @@index([guestSlug])
 }
 
+/// A named group of guests (Keluarga, Sahabat, ...). Guests keep the category name; this table lists the categories,
+/// including empty ones, and holds the secret token of the category's shared link.
+model GuestCategory {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  token     String   @unique
+  createdAt DateTime @default(now())
+}
+
 model InvitedGuest {
   id               String         @id @default(cuid())
   name             String

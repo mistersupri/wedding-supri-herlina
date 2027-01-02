@@ -27,6 +27,7 @@ export async function seedDatabase(db: Db, data: LegacyData = createDemoData()) 
     await tx.whatsappSetting.deleteMany();
     await tx.guestWish.deleteMany();
     await tx.invitedGuest.deleteMany();
+    await tx.guestCategory.deleteMany();
     await tx.galleryPhoto.deleteMany();
     await tx.event.deleteMany();
     await tx.loveStory.deleteMany();

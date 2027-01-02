@@ -1,5 +1,6 @@
 /** Every React Query key in one place, so invalidations always match the queries they target. */
 export const queryKeys = {
+  categoryLink: (token: string) => ['category-link', token] as const,
   invitation: ['invitation'] as const,
   guestbook: ['guestbook'] as const,
   guestbookFor: (code: string) => ['guestbook', code] as const,
@@ -23,6 +24,7 @@ export const queryKeys = {
     invitedGuests: ['cms', 'invited-guests'] as const,
     photoMoments: ['cms', 'photo-moments'] as const,
     frame: ['cms', 'frame'] as const,
+    categories: ['cms', 'guest-categories'] as const,
     whatsappSettings: ['cms', 'whatsapp-settings'] as const,
     whatsappStatus: ['cms', 'whatsapp-status'] as const,
     attendanceSettings: ['cms', 'attendance-settings'] as const,

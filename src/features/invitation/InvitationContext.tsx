@@ -6,6 +6,7 @@ import { warmImages, warmMedia } from '../../offline/register.js';
 import { startWishQueue } from '../../offline/wishQueue.instance.js';
 import { queryKeys } from '../../lib/queryKeys.js';
 import { useAuth } from '../../context/AuthContext.js';
+import { CategoryPicker } from '../../components/wedding/CategoryPicker.js';
 import { GuestPassModal } from '../../components/wedding/GuestPassModal.js';
 import { useGuestAccess } from './hooks/useGuestAccess.js';
 import { fadeVolume } from '../../lib/fadeVolume.js';
@@ -233,7 +234,13 @@ export const InvitationProvider: React.FC<{ invitation: InvitationData; children
 
   return (
     <InvitationContext.Provider value={value}>
-      {access.deviceLocked ? <DeviceLocked names={names} message={access.deviceLockedMessage} /> : children}
+      {access.deviceLocked ? (
+        <DeviceLocked names={names} message={access.deviceLockedMessage} />
+      ) : access.categoryChoice ? (
+        <CategoryPicker names={names} category={access.categoryChoice} onPick={access.pickName} />
+      ) : (
+        children
+      )}
       {invitation.musicUrl && (
         <audio
           ref={audioRef}

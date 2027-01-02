@@ -14,7 +14,9 @@ import { SingleDeviceToggle } from './SingleDeviceToggle.js';
 import { useToast } from '../Toast.js';
 import { InviteQueueModal, InviteTemplateModal, type QueueJob } from './InviteSender.js';
 import { GuestImportModal } from './GuestImportModal.js';
-import { GUEST_CATEGORIES, GuestForm, emptyGuest, guestToInput } from './GuestForm.js';
+import { useCategoryNames } from './useCategoryNames.js';
+import { CategoriesDialog } from './CategoriesDialog.js';
+import { GuestForm, emptyGuest, guestToInput } from './GuestForm.js';
 import { Button, buttonClass } from '../../ui/Button.js';
 import { Menu } from '../../ui/Menu.js';
 import { Pagination } from '../../ui/Pagination.js';
@@ -55,6 +57,7 @@ export const InvitedGuestsPanel: React.FC = () => {
   const [importOpen, setImportOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [blastOpen, setBlastOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [job, setJob] = useState<QueueJob | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
   const [template, setTemplate] = useState(() => loadTemplate('invite'));
@@ -83,7 +86,8 @@ export const InvitedGuestsPanel: React.FC = () => {
   const total = result?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const stats = result?.stats;
-  const categories = useMemo(() => [...new Set([...(result?.categories ?? []), ...GUEST_CATEGORIES])].sort((a, b) => a.localeCompare(b, 'id')), [result?.categories]);
+  const resultCategories = useMemo(() => result?.categories ?? [], [result?.categories]);
+  const categories = useCategoryNames(resultCategories);
 
   const invitation = useQuery({ queryKey: queryKeys.invitation, queryFn: publicApi.invitation, staleTime: 5 * 60_000 });
   const couple: CoupleInfo = invitation.data ?? { groomName: 'kami', brideName: '', groomShortName: 'kami', brideShortName: '' };
@@ -279,6 +283,7 @@ export const InvitedGuestsPanel: React.FC = () => {
             items={[
               { label: 'Kirim undangan', icon: <Send className="h-4 w-4" aria-hidden="true" />, onSelect: openInviteQueue, disabled: busy },
               { label: 'Kirim otomatis (WhatsApp)', icon: <Bot className="h-4 w-4" aria-hidden="true" />, onSelect: () => setBlastOpen(true) },
+              { label: 'Kelola kategori', icon: <Tag className="h-4 w-4" aria-hidden="true" />, onSelect: () => setCategoriesOpen(true) },
               { label: 'Atur pesan', icon: <MessageSquareText className="h-4 w-4" aria-hidden="true" />, onSelect: () => setTemplateOpen(true) },
               { label: 'Impor daftar', icon: <Upload className="h-4 w-4" aria-hidden="true" />, onSelect: () => setImportOpen(true), separated: true },
               { label: 'Ekspor Excel', icon: <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />, onSelect: exportXlsx, disabled: busy },
@@ -564,6 +569,7 @@ export const InvitedGuestsPanel: React.FC = () => {
         sample={guests[0]}
         onSaved={(_kind, text) => setTemplate(text)}
       />
+      <CategoriesDialog open={categoriesOpen} onClose={() => setCategoriesOpen(false)} onChanged={refresh} />
       <WhatsappBlastDialog
         open={blastOpen}
         onClose={() => setBlastOpen(false)}

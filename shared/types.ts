@@ -433,3 +433,17 @@ export interface WhatsappEnqueueResult {
   alreadyQueued: number;
   noPhone: number;
 }
+
+/** A guest category as the couple manages it. The token is the secret of the category's shared link. */
+export interface GuestCategoryInfo {
+  id: string;
+  name: string;
+  token: string;
+  guestCount: number;
+}
+
+/** What a category link shows a visitor: the category and the names to pick from. */
+export interface CategoryLinkInfo {
+  name: string;
+  guests: { id: string; name: string }[];
+}
