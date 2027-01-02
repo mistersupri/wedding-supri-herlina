@@ -40,6 +40,8 @@ export const CameraSheet: React.FC<CameraSheetProps> = ({ identity, config, rema
   const [recipe, setRecipe] = useState<Recipe>(() => newRecipe(defaultLook));
   const [eventFrame, setEventFrame] = useState<HTMLImageElement | null>(null);
   const [sending, setSending] = useState(false);
+  // Kept for the next shot, like the look: a guest who wants their photos private usually wants all of them private.
+  const [isPrivate, setIsPrivate] = useState(false);
   // The couple's event frame is on by default; the guest can switch it off.
   const [useFrame, setUseFrame] = useState(true);
   const [shotFrames, setShotFrames] = useState(1);
@@ -120,7 +122,7 @@ export const CameraSheet: React.FC<CameraSheetProps> = ({ identity, config, rema
       const width = Math.round(Math.max(FEED_WIDTH, Math.min(cap, cropWidth / recipe.crop.zoom)));
       const original = await toBlob(renderPhoto(source, recipe, { width, eventFrame, layout: frameLayout, collage: shotFrames > 1 }), 0.92);
       const preview = await toBlob(renderPhoto(source, recipe, { width: FEED_WIDTH, eventFrame, layout: frameLayout, collage: shotFrames > 1 }), 0.85);
-      await enqueue({ identity, caption: recipe.caption.trim(), look: recipe.look, frames: shotFrames, original, preview });
+      await enqueue({ identity, caption: recipe.caption.trim(), look: recipe.look, frames: shotFrames, isPrivate, original, preview });
       onQueued();
       setNote('Foto masuk antrean kirim. Lanjut jepret!');
       setTimeout(() => setNote(''), 2600);
@@ -140,6 +142,8 @@ export const CameraSheet: React.FC<CameraSheetProps> = ({ identity, config, rema
           source={source}
           recipe={recipe}
           onChange={setRecipe}
+          isPrivate={isPrivate}
+          onPrivateChange={setIsPrivate}
           looks={looks}
           eventFrame={eventFrame}
           frameLayout={frameLayout}

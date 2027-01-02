@@ -13,6 +13,8 @@ export interface UploadJob {
   look: string;
   /** Frames of the guest's quota this picture uses (a collage: one per shot). */
   frames?: number;
+  /** Only the guest and the couple may see this photo. */
+  isPrivate?: boolean;
   original: Blob;
   preview: Blob;
   createdAt: number;
@@ -132,6 +134,7 @@ async function register(job: UploadJob) {
       caption: job.caption,
       look: job.look,
       frames: job.frames ?? 1,
+      isPrivate: job.isPrivate === true,
     }),
   }).catch(() => {
     throw new HttpFailure('Sinyal terputus.', false);

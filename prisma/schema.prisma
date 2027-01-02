@@ -200,6 +200,8 @@ model PhotoMoment {
   look          String?
   /// False while the couple has not reviewed it (moderation on).
   approved      Boolean        @default(true)
+  /// Chosen by the guest: only the guest and the couple see it. Never in other guests' feeds or on the big screen.
+  isPrivate     Boolean        @default(false)
   likesCount    Int            @default(0)
   /// Emoji -> count.
   reactions     Json           @default("{}")

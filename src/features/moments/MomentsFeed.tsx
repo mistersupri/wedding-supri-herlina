@@ -1,6 +1,6 @@
 import { PhotoThumb } from '../../components/ui/PhotoThumb.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Camera, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Camera, Lock, MessageCircle } from 'lucide-react';
 import { formatTime } from '../../lib/format.js';
 import { IconButton } from '../../components/ui/Button.js';
 import { Lightbox } from '../../components/ui/Lightbox.js';
@@ -148,6 +148,11 @@ export const MomentsFeed: React.FC<MomentsFeedProps> = ({ identity, config, coup
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{photo.guestName}</p>
                       {photo.approved === false && <p className="text-xs text-on-deep-soft">Menunggu dicek</p>}
+                      {photo.isPrivate && (
+                        <p className="flex items-center gap-1 text-xs text-on-deep-soft">
+                          <Lock className="h-3 w-3" aria-hidden="true" /> Privat
+                        </p>
+                      )}
                     </div>
                     {Boolean(photo.commentsCount) && (
                       <span className="flex shrink-0 items-center gap-1 text-xs text-on-deep-soft">
@@ -155,18 +160,20 @@ export const MomentsFeed: React.FC<MomentsFeedProps> = ({ identity, config, coup
                         {photo.commentsCount}
                       </span>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => m.react(photo.id, mine || '❤️')}
-                      aria-pressed={Boolean(mine)}
-                      aria-label={mine ? `Batalkan reaksi ${mine}` : 'Beri reaksi hati'}
-                      className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xs px-2 text-sm ${
-                        mine ? 'bg-on-deep text-deep' : 'text-on-deep hover:bg-white/10'
-                      }`}
-                    >
-                      <span aria-hidden="true">{mine || '♡'}</span>
-                      {count > 0 && <span className="font-semibold">{count}</span>}
-                    </button>
+                    {!photo.isPrivate && (
+                      <button
+                        type="button"
+                        onClick={() => m.react(photo.id, mine || '❤️')}
+                        aria-pressed={Boolean(mine)}
+                        aria-label={mine ? `Batalkan reaksi ${mine}` : 'Beri reaksi hati'}
+                        className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xs px-2 text-sm ${
+                          mine ? 'bg-on-deep text-deep' : 'text-on-deep hover:bg-white/10'
+                        }`}
+                      >
+                        <span aria-hidden="true">{mine || '♡'}</span>
+                        {count > 0 && <span className="font-semibold">{count}</span>}
+                      </button>
+                    )}
                   </div>
                 </li>
               );
@@ -239,28 +246,34 @@ export const MomentsFeed: React.FC<MomentsFeedProps> = ({ identity, config, coup
                 </p>
               </div>
               {current.caption && <p className="text-[15px] text-on-deep-soft">{current.caption}</p>}
-              <div role="group" aria-label="Reaksi" className="flex flex-wrap gap-1.5">
-                {EMOJIS.map((emoji) => {
-                  const selected = m.myReactions[current.id] === emoji;
-                  const n = current.reactions?.[emoji] || 0;
-                  return (
-                    <button
-                      key={emoji}
-                      type="button"
-                      aria-pressed={selected}
-                      aria-label={`${selected ? 'Batalkan' : 'Beri'} reaksi ${emoji}${n ? `, ${n}` : ''}`}
-                      onClick={() => m.react(current.id, emoji)}
-                      className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xs px-2.5 ${
-                        selected ? 'bg-on-deep text-deep' : 'bg-deep-2 hover:bg-white/10'
-                      }`}
-                    >
-                      <span aria-hidden="true">{emoji}</span>
-                      {n > 0 && <span className="text-sm font-semibold">{n}</span>}
-                    </button>
-                  );
-                })}
-              </div>
-              <CommentThread momentId={current.id} identity={identity} onCount={m.refresh} />
+              {current.isPrivate ? (
+                <p className="flex items-center gap-2 rounded-xs bg-deep-2 px-3 py-2 text-sm text-on-deep-soft">
+                  <Lock className="h-4 w-4 shrink-0" aria-hidden="true" /> Foto privat: hanya Anda dan mempelai yang melihatnya.
+                </p>
+              ) : (
+                <div role="group" aria-label="Reaksi" className="flex flex-wrap gap-1.5">
+                  {EMOJIS.map((emoji) => {
+                    const selected = m.myReactions[current.id] === emoji;
+                    const n = current.reactions?.[emoji] || 0;
+                    return (
+                      <button
+                        key={emoji}
+                        type="button"
+                        aria-pressed={selected}
+                        aria-label={`${selected ? 'Batalkan' : 'Beri'} reaksi ${emoji}${n ? `, ${n}` : ''}`}
+                        onClick={() => m.react(current.id, emoji)}
+                        className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xs px-2.5 ${
+                          selected ? 'bg-on-deep text-deep' : 'bg-deep-2 hover:bg-white/10'
+                        }`}
+                      >
+                        <span aria-hidden="true">{emoji}</span>
+                        {n > 0 && <span className="text-sm font-semibold">{n}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {!current.isPrivate && <CommentThread momentId={current.id} identity={identity} onCount={m.refresh} />}
               <div className="flex gap-2">
                 <button
                   type="button"

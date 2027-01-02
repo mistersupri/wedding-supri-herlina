@@ -233,6 +233,8 @@ export interface PhotoMoment {
   frames?: number;
   /** False while waiting for the couple's review. */
   approved?: boolean;
+  /** The guest kept it private: only they and the couple can see it. */
+  isPrivate?: boolean;
   createdAt: string;
   likesCount?: number;
   reactions?: Record<string, number>;

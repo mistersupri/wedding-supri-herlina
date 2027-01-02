@@ -251,7 +251,9 @@ function ownWhere(own: MomentScope['own']): Prisma.PhotoMomentWhereInput | null 
 function scopeWhere(scope: MomentScope): Prisma.PhotoMomentWhereInput {
   const own = ownWhere(scope.own);
   if (scope.ownOnly) return own ?? { id: '__none__' };
-  if (scope.approvedOrOwn) return own ? { OR: [{ approved: true }, own] } : { approved: true };
+  // Other guests' private photos never show; a guest's own photos always do.
+  const shown = { approved: true, isPrivate: false };
+  if (scope.approvedOrOwn) return own ? { OR: [shown, own] } : shown;
   return {};
 }
 
@@ -267,7 +269,7 @@ export function photoMomentRepository(db: Db) {
     },
     /** Newest approved photos, for the big screen. */
     async latestApproved(take: number) {
-      return (await db.photoMoment.findMany({ where: { approved: true }, orderBy: { createdAt: 'desc' }, take })).map(toMoment);
+      return (await db.photoMoment.findMany({ where: { approved: true, isPrivate: false }, orderBy: { createdAt: 'desc' }, take })).map(toMoment);
     },
     async countPending() {
       return db.photoMoment.count({ where: { approved: false } });
@@ -276,7 +278,7 @@ export function photoMomentRepository(db: Db) {
       return (await db.photoMoment.updateMany({ where: { approved: false }, data: { approved: true } })).count;
     },
     async countApproved() {
-      return db.photoMoment.count({ where: { approved: true } });
+      return db.photoMoment.count({ where: { approved: true, isPrivate: false } });
     },
     async all() {
       return (await db.photoMoment.findMany({ orderBy: { createdAt: 'desc' } })).map(toMoment);
@@ -308,6 +310,7 @@ export function photoMomentRepository(db: Db) {
         caption: string;
         look?: string;
         approved: boolean;
+        isPrivate?: boolean;
         frames: number;
       },
     ) {

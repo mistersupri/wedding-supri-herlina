@@ -170,6 +170,9 @@ export const CMSPhotoMomentsTab: React.FC = () => {
                   {m.look && m.look !== 'none' ? ` · ${lookById(m.look).code}` : ''}
                   {m.likesCount ? ` · ${m.likesCount} reaksi` : ''}
                 </p>
+                {m.isPrivate && (
+                  <p className="mt-1 inline-block rounded-xs bg-paper-2 px-2 py-0.5 text-xs font-semibold text-ink-soft">Privat (tamu lain tidak melihat)</p>
+                )}
                 {m.approved === false && (
                   <p className="mt-1 inline-block rounded-xs bg-maybe-bg px-2 py-0.5 text-xs font-semibold text-maybe">Menunggu dicek</p>
                 )}

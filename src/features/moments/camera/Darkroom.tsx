@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, Crop, Film, Frame, RefreshCcw, RotateCcw, RotateCw, Sliders, Sparkles, Sun, Wind, X } from 'lucide-react';
+import { CalendarDays, Crop, Film, Frame, Lock, RefreshCcw, RotateCcw, RotateCw, Sliders, Sparkles, Sun, Wind, X } from 'lucide-react';
 import type { FrameLayout } from '../film/frameLayout.js';
 import { EDIT_FIELDS, LOOK_GROUPS, NO_EDITS, lookById, type Edits, type Look } from '../film/looks.js';
 import {
@@ -22,6 +22,9 @@ interface DarkroomProps {
   source: HTMLCanvasElement | HTMLImageElement;
   recipe: Recipe;
   onChange: (update: (r: Recipe) => Recipe) => void;
+  /** Private: only the guest and the couple will see the photo. */
+  isPrivate: boolean;
+  onPrivateChange: (value: boolean) => void;
   looks: Look[];
   eventFrame: HTMLImageElement | null;
   /** Whether the photo sits in front of the event frame or under it. */
@@ -47,6 +50,8 @@ export const Darkroom: React.FC<DarkroomProps> = ({
   source,
   recipe,
   onChange,
+  isPrivate,
+  onPrivateChange,
   looks,
   eventFrame,
   frameLayout,
@@ -197,6 +202,7 @@ export const Darkroom: React.FC<DarkroomProps> = ({
       active: recipe.stamp,
       onClick: () => set('stamp', !recipe.stamp),
     },
+    { id: 'private', label: 'Privat', icon: <Lock />, badge: isPrivate ? 'on' : undefined, active: isPrivate, onClick: () => onPrivateChange(!isPrivate) },
     { id: 'crop', label: 'Posisi', icon: <Crop />, active: panel === 'crop', onClick: () => toggle('crop') },
   ];
 
@@ -232,6 +238,11 @@ export const Darkroom: React.FC<DarkroomProps> = ({
         >
           <canvas ref={canvasRef} className="h-full w-full" role="img" aria-label="Pratinjau foto" />
           {dragging && <span className="cam-thirds" aria-hidden="true" />}
+          {isPrivate && (
+            <p className="cam-private-tag">
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Privat
+            </p>
+          )}
           <p className={`cam-gesture-hint ${showHint ? '' : 'is-off'}`} aria-hidden={!showHint}>
             Geser untuk atur posisi · cubit untuk zoom
           </p>

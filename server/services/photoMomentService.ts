@@ -135,7 +135,7 @@ export function photoMomentService(d: Deps) {
       return { data, total, page, limit, hasMore: page * limit < total, userCount: who ? await countFor(who) : 0 };
     },
 
-    async add(input: { guestName?: string; guestSlug?: string; photoUrl?: string; originalUrl?: string; caption?: string; look?: string; frames?: number }) {
+    async add(input: { guestName?: string; guestSlug?: string; photoUrl?: string; originalUrl?: string; caption?: string; look?: string; frames?: number; isPrivate?: boolean }) {
       const settings = await d.settings.get();
       if (!settings.cameraOpen) throw new HttpError(403, 'Kamera tamu sudah ditutup. Foto yang sudah masuk tetap tersimpan.');
       const photoUrl = await assertStoredPhoto(input.photoUrl, 'Foto belum terunggah.');
@@ -154,6 +154,7 @@ export function photoMomentService(d: Deps) {
         caption: clean(input.caption, 140),
         look: clean(input.look, 20) || undefined,
         approved: !settings.moderation,
+        isPrivate: input.isPrivate === true,
         frames,
       });
       if (!created) {
@@ -166,7 +167,7 @@ export function photoMomentService(d: Deps) {
       if (!REACTION_EMOJIS.includes(emoji)) throw badRequest('Reaksi tidak dikenal.');
       // A photo still waiting for the couple's approval is not public yet, so nobody can react to it by guessing its id.
       const photo = await d.moments.findById(id);
-      if (!photo || photo.approved === false) throw notFound('Foto tidak ditemukan.');
+      if (!photo || photo.approved === false || photo.isPrivate) throw notFound('Foto tidak ditemukan.');
       const saved = await d.moments.react(id, emoji, action === 'add' ? 1 : -1);
       if (!saved) throw notFound('Foto tidak ditemukan.');
       return { likesCount: saved.likesCount || 0, reactions: saved.reactions || {} };
@@ -174,7 +175,7 @@ export function photoMomentService(d: Deps) {
 
     async comments(id: string) {
       const photo = await d.moments.findById(id);
-      if (!photo || photo.approved === false) throw notFound('Foto tidak ditemukan.');
+      if (!photo || photo.approved === false || photo.isPrivate) throw notFound('Foto tidak ditemukan.');
       return d.comments.list(id);
     },
 
@@ -186,7 +187,7 @@ export function photoMomentService(d: Deps) {
 
     async addComment(id: string, input: { guestName?: string; guestSlug?: string; text?: string }) {
       const photo = await d.moments.findById(id);
-      if (!photo || photo.approved === false) throw notFound('Foto tidak ditemukan.');
+      if (!photo || photo.approved === false || photo.isPrivate) throw notFound('Foto tidak ditemukan.');
       const text = clean(input.text, 300);
       if (!text) throw badRequest('Komentarnya masih kosong.');
       // Commenting follows the same access rule as the camera, but stays open after the camera closes.

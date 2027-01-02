@@ -141,4 +141,22 @@ describe('photos waiting for approval stay private', () => {
     await expect(moments().enter({ guestName: 'Orang Asing' })).rejects.toMatchObject({ status: 403 });
     await expect(photo('Orang Asing')).rejects.toMatchObject({ status: 403 });
   });
+
+  it('keeps a private photo from other guests and the big screen, but not from its owner or the couple', async () => {
+    const mine = await photo('Rina Privat', { isPrivate: true });
+    await photo('Toni Publik');
+    const feed = (guestName: string) => moments().page({ page: 1, limit: 20, guestName, guestSlug: '' });
+    expect((await feed('Rina Privat')).data.map((m) => m.id)).toContain(mine.id);
+    expect((await feed('Orang Lain')).data.map((m) => m.guestName)).toEqual(['Toni Publik']);
+    expect((await feed('Orang Lain')).total).toBe(1);
+    const screen = await moments().screen();
+    expect(screen.data.map((m) => m.guestName)).toEqual(['Toni Publik']);
+    expect(screen.total).toBe(1);
+    // The couple's own list has both, and nobody can react to or comment on the private one.
+    expect((await moments().all()).map((m) => m.id)).toContain(mine.id);
+    await expect(moments().react(mine.id, '❤️', 'add')).rejects.toMatchObject({ status: 404 });
+    await expect(moments().comments(mine.id)).rejects.toMatchObject({ status: 404 });
+    await expect(moments().addComment(mine.id, { guestName: 'Orang Lain', text: 'hai' })).rejects.toMatchObject({ status: 404 });
+    expect((await moments().commentsForAdmin(mine.id))).toEqual([]);
+  });
 });
