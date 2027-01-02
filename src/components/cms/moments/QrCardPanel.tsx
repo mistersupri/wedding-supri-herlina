@@ -32,7 +32,7 @@ export const QrCardPanel: React.FC = () => {
   const [title, setTitle] = useState('Abadikan momen bersama kami');
   const [paper, setPaper] = useState<PaperId>('A5');
   const [chosen, setChosen] = useState<TemplateId | null>(null);
-  const [busy, setBusy] = useState<'download' | 'print' | null>(null);
+  const [busy, setBusy] = useState<'download' | 'print' | 'card-png' | 'qr-png' | 'qr-svg' | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const renderId = useRef(0);
@@ -65,6 +65,29 @@ export const QrCardPanel: React.FC = () => {
       .catch(() => notify('Pratinjau kartu gagal dibuat.', 'error'))
       .finally(() => id === renderId.current && setPreviewing(false));
   }, [options, notify]);
+
+  const saveAs = (blob: Blob, filename: string) => {
+    const href = URL.createObjectURL(blob);
+    const link = Object.assign(document.createElement('a'), { href, download: filename });
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 60_000);
+  };
+  const image = async (kind: 'card-png' | 'qr-png' | 'qr-svg') => {
+    if (!options) return;
+    setBusy(kind);
+    try {
+      const card = await loadCard();
+      if (kind === 'card-png') saveAs(await card.makeCardPng({ ...options, title }, paper), `kartu-qr-photo-moments-${template}-${paper.toLowerCase()}.png`);
+      else if (kind === 'qr-png') saveAs(await card.makeQrPng(url), 'qr-photo-moments.png');
+      else saveAs(await card.makeQrSvg(url), 'qr-photo-moments.svg');
+    } catch (err) {
+      notify((err as Error).message || 'Berkas gagal dibuat.', 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const pdf = async (mode: 'download' | 'print') => {
     if (!options) return;
@@ -135,6 +158,21 @@ export const QrCardPanel: React.FC = () => {
             <Button variant="secondary" onClick={() => pdf('print')} loading={busy === 'print'} disabled={!options}>
               <Printer className="h-4 w-4" aria-hidden="true" /> Buka untuk cetak
             </Button>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-semibold">Format lain</p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" size="sm" onClick={() => image('qr-png')} loading={busy === 'qr-png'} disabled={!options}>
+                <Download className="h-4 w-4" aria-hidden="true" /> QR saja (PNG)
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => image('qr-svg')} loading={busy === 'qr-svg'} disabled={!options}>
+                <Download className="h-4 w-4" aria-hidden="true" /> QR saja (SVG)
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => image('card-png')} loading={busy === 'card-png'} disabled={!options}>
+                <Download className="h-4 w-4" aria-hidden="true" /> Kartu (PNG)
+              </Button>
+            </div>
+            <p className="mt-1.5 text-sm text-ink-soft">QR saja berlatar putih polos, cocok dimasukkan ke desain sendiri. SVG tajam di ukuran apa pun.</p>
           </div>
           <p className="text-sm text-ink-soft">
             Siapa yang bisa masuk dengan QR ini mengikuti aturan kamera di atas. Untuk QR di meja, pilih <strong>Siapa saja</strong> agar tamu cukup

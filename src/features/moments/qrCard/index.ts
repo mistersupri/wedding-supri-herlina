@@ -93,3 +93,28 @@ export async function makeCardPdf(o: CardOptions, paper: PaperId): Promise<Blob>
   });
   return new Blob([pdf as BlobPart], { type: 'application/pdf' });
 }
+
+const QR_OPTIONS = { errorCorrectionLevel: 'Q', margin: 4, color: { dark: '#000000', light: '#ffffff' } } as const;
+
+/** Just the QR code as a PNG (white background, quiet border included), for the couple's own designer or printer. */
+export async function makeQrPng(url: string, sizePx = 2000): Promise<Blob> {
+  const canvas = document.createElement('canvas');
+  await QRCode.toCanvas(canvas, url, { ...QR_OPTIONS, width: sizePx });
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Gambar QR gagal dibuat.'))), 'image/png'));
+}
+
+/** Just the QR code as an SVG: sharp at any size, so it can be placed in a design and scaled freely. */
+export async function makeQrSvg(url: string): Promise<Blob> {
+  const svg = await QRCode.toString(url, { ...QR_OPTIONS, type: 'svg' });
+  return new Blob([svg], { type: 'image/svg+xml' });
+}
+
+/** The whole card as a PNG, 300 dpi on the chosen paper size. */
+export async function makeCardPng(o: CardOptions, paper: PaperId): Promise<Blob> {
+  const [wMm] = PAPER[paper].mm;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round((wMm / 25.4) * 300);
+  canvas.height = Math.round(canvas.width * (CARD_H / CARD_W));
+  await renderCard(canvas, o);
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Kartu gagal dibuat.'))), 'image/png'));
+}
