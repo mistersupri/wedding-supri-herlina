@@ -94,9 +94,9 @@ export async function makeCardPdf(o: CardOptions, paper: PaperId): Promise<Blob>
   return new Blob([pdf as BlobPart], { type: 'application/pdf' });
 }
 
-const QR_OPTIONS = { errorCorrectionLevel: 'Q', margin: 4, color: { dark: '#000000', light: '#ffffff' } } as const;
+const QR_OPTIONS = { errorCorrectionLevel: 'Q', margin: 4, color: { dark: '#000000ff', light: '#00000000' } } as const;
 
-/** Just the QR code as a PNG (white background, quiet border included), for the couple's own designer or printer. */
+/** Just the QR code as a PNG on a transparent background (quiet border included), for the couple's own designer or printer. */
 export async function makeQrPng(url: string, sizePx = 2000): Promise<Blob> {
   const canvas = document.createElement('canvas');
   await QRCode.toCanvas(canvas, url, { ...QR_OPTIONS, width: sizePx });

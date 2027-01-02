@@ -172,7 +172,7 @@ export const QrCardPanel: React.FC = () => {
                 <Download className="h-4 w-4" aria-hidden="true" /> Kartu (PNG)
               </Button>
             </div>
-            <p className="mt-1.5 text-sm text-ink-soft">QR saja berlatar putih polos, cocok dimasukkan ke desain sendiri. SVG tajam di ukuran apa pun.</p>
+            <p className="mt-1.5 text-sm text-ink-soft">QR saja berlatar transparan, cocok dimasukkan ke desain sendiri. Letakkan di atas warna terang atau putih supaya tetap mudah dipindai. SVG tajam di ukuran apa pun.</p>
           </div>
           <p className="text-sm text-ink-soft">
             Siapa yang bisa masuk dengan QR ini mengikuti aturan kamera di atas. Untuk QR di meja, pilih <strong>Siapa saja</strong> agar tamu cukup
