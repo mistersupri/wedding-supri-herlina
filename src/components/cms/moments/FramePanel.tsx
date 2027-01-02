@@ -10,6 +10,8 @@ import { MediaField } from '../MediaField.js';
 import { useToast } from '../Toast.js';
 import { Button } from '../../ui/Button.js';
 import { FramePreview } from './FramePreview.js';
+import { FrameAreaEditor } from './FrameAreaEditor.js';
+import { SaveBar } from './SaveBar.js';
 import type { CollageLayout } from '../../../features/moments/film/collage.js';
 import { Checkbox, Field, Input } from '../../ui/Field.js';
 import type { PhotoFrameConfig, PhotoInset } from '@shared/types';
@@ -50,25 +52,39 @@ function useFrameShape(url: string) {
 /** Dashed lines over a 9:16 preview marking where Instagram draws its own interface. */
 const SafeZones: React.FC = () => (
   <span aria-hidden="true" className="pointer-events-none absolute inset-0">
-    <span className="absolute inset-x-0 top-0 border-b border-dashed border-white/80 bg-black/20" style={{ height: `${(STORY_SAFE.top / FRAME_HEIGHT) * 100}%` }} />
-    <span className="absolute inset-x-0 bottom-0 border-t border-dashed border-white/80 bg-black/20" style={{ height: `${(STORY_SAFE.bottom / FRAME_HEIGHT) * 100}%` }} />
+    <span
+      className="absolute inset-x-0 top-0 border-b border-dashed border-white/80 bg-black/20"
+      style={{ height: `${(STORY_SAFE.top / FRAME_HEIGHT) * 100}%` }}
+    />
+    <span
+      className="absolute inset-x-0 bottom-0 border-t border-dashed border-white/80 bg-black/20"
+      style={{ height: `${(STORY_SAFE.bottom / FRAME_HEIGHT) * 100}%` }}
+    />
   </span>
 );
 
-
 /** A slider with its label, current value, and a plain-language hint. */
-const Slider: React.FC<{ label: string; unit: string; value: number; min: number; max: number; onChange: (v: number) => void; hint?: string }> = ({
-  label,
-  unit,
-  value,
-  min,
-  max,
-  onChange,
-  hint,
-}) => (
+const Slider: React.FC<{
+  label: string;
+  unit: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (v: number) => void;
+  hint?: string;
+}> = ({ label, unit, value, min, max, onChange, hint }) => (
   <Field label={label} aside={`${value}${unit}`} hint={hint}>
     {(p) => (
-      <input {...p} type="range" min={min} max={max} step={1} value={value} onChange={(e) => onChange(Number(e.target.value))} className="h-11 w-full accent-[var(--primary)]" />
+      <input
+        {...p}
+        type="range"
+        min={min}
+        max={max}
+        step={1}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="h-11 w-full accent-[var(--primary)]"
+      />
     )}
   </Field>
 );
@@ -76,19 +92,29 @@ const Slider: React.FC<{ label: string; unit: string; value: number; min: number
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 /** Size and place of the photo, its border, and the gap between collage photos, with a live preview. */
-const FramePhotoStyle: React.FC<{ form: PhotoFrameConfig; onChange: (next: PhotoFrameConfig) => void }> = ({ form, onChange }) => {
+const FramePhotoStyle: React.FC<{ form: PhotoFrameConfig; onChange: (next: PhotoFrameConfig) => void; frameAspect: number }> = ({
+  form,
+  onChange,
+  frameAspect,
+}) => {
   const [shots, setShots] = useState<CollageLayout>(1);
+  const [ratio, setRatio] = useState<number | null>(null);
   const inset = form.photoInset ?? DEFAULT_INSET;
   const manual = Boolean(form.photoInFront || form.photoManualArea);
   // The settings store margins; the sliders speak in size and place, which is how people think about it.
-  const rect = { x: inset.left, y: inset.top, w: 100 - inset.left - inset.right, h: 100 - inset.top - inset.bottom };
-  const setRect = (next: Partial<typeof rect>) => {
-    const r = { ...rect, ...next };
-    const w = clamp(r.w, 20, 100);
-    const h = clamp(r.h, 20, 100);
-    const x = clamp(r.x, 0, 100 - w);
-    const y = clamp(r.y, 0, 100 - h);
-    onChange({ ...form, photoInset: { left: x, top: y, right: 100 - x - w, bottom: 100 - y - h } });
+  const rect = {
+    x: inset.left / 100,
+    y: inset.top / 100,
+    w: 1 - (inset.left + inset.right) / 100,
+    h: 1 - (inset.top + inset.bottom) / 100,
+  };
+  const setRect = (r: typeof rect) => {
+    const w = clamp(r.w, 0.12, 1);
+    const h = clamp(r.h, 0.12, 1);
+    const x = clamp(r.x, 0, 1 - w);
+    const y = clamp(r.y, 0, 1 - h);
+    const pc = (v: number) => Math.round(v * 1000) / 10;
+    onChange({ ...form, photoInset: { left: pc(x), top: pc(y), right: pc(1 - x - w), bottom: pc(1 - y - h) } });
   };
   const border = form.photoBorder ?? 0;
   const gap = form.photoGap ?? 38;
@@ -110,22 +136,19 @@ const FramePhotoStyle: React.FC<{ form: PhotoFrameConfig; onChange: (next: Photo
             />
           )}
           {manual ? (
-            <div className="mt-2 grid gap-x-5 gap-y-2 sm:grid-cols-2">
-              <Slider label="Lebar foto" unit="%" value={rect.w} min={20} max={100} onChange={(w) => setRect({ w })} hint="Dari lebar bingkai." />
-              <Slider label="Tinggi foto" unit="%" value={rect.h} min={20} max={100} onChange={(h) => setRect({ h })} hint="Dari tinggi bingkai." />
-              <Slider label="Posisi dari kiri" unit="%" value={rect.x} min={0} max={100 - rect.w} onChange={(x) => setRect({ x })} />
-              <Slider label="Posisi dari atas" unit="%" value={rect.y} min={0} max={100 - rect.h} onChange={(y) => setRect({ y })} />
-              <div className="flex flex-wrap gap-2 sm:col-span-2">
-                <Button variant="secondary" size="sm" onClick={() => setRect({ x: Math.round((100 - rect.w) / 2) })}>
-                  Tengahkan ke samping
-                </Button>
-                <Button variant="secondary" size="sm" onClick={() => setRect({ y: Math.round((100 - rect.h) / 2) })}>
-                  Tengahkan ke atas-bawah
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => onChange({ ...form, photoInset: DEFAULT_INSET })}>
-                  Kembalikan ukuran bawaan
-                </Button>
-              </div>
+            <div className="mt-3">
+              <FrameAreaEditor
+                frameUrl={form.frameOverlayUrl}
+                frameAspect={frameAspect}
+                frameBelow={Boolean(form.photoInFront)}
+                rect={rect}
+                onChange={setRect}
+                ratio={ratio}
+                onRatio={setRatio}
+              />
+              <Button className="mt-2" variant="ghost" size="sm" onClick={() => onChange({ ...form, photoInset: DEFAULT_INSET })}>
+                Kembalikan ukuran bawaan
+              </Button>
             </div>
           ) : (
             <p className="mt-1 text-sm text-ink-soft">Ukuran dan posisi diatur otomatis mengikuti bingkai.</p>
@@ -144,18 +167,38 @@ const FramePhotoStyle: React.FC<{ form: PhotoFrameConfig; onChange: (next: Photo
               min={0}
               max={64}
               onChange={(v) => onChange({ ...form, photoBorder: v })}
-              hint={manual ? 'Garis di sekeliling setiap foto. 0 berarti tanpa border.' : 'Pada foto tunggal, border berlaku bila ukuran dan posisi diatur sendiri. Pada kolase selalu berlaku.'}
+              hint={
+                manual
+                  ? 'Garis di sekeliling setiap foto. 0 berarti tanpa border.'
+                  : 'Pada foto tunggal, border berlaku bila ukuran dan posisi diatur sendiri. Pada kolase selalu berlaku.'
+              }
             />
-            <Slider label="Jarak antar foto kolase" unit=" px" value={gap} min={0} max={120} onChange={(v) => onChange({ ...form, photoGap: v })} hint="Celah antara foto pada kolase 2 sampai 4 foto." />
+            <Slider
+              label="Jarak antar foto kolase"
+              unit=" px"
+              value={gap}
+              min={0}
+              max={120}
+              onChange={(v) => onChange({ ...form, photoGap: v })}
+              hint="Celah antara foto pada kolase 2 sampai 4 foto."
+            />
             <Field label="Warna border" aside={color.toUpperCase()}>
-              {(p) => <input {...p} type="color" value={color} onChange={(e) => onChange({ ...form, photoBorderColor: e.target.value.toUpperCase() })} className="h-11 w-24 cursor-pointer rounded-xs border border-field bg-card p-1" />}
+              {(p) => (
+                <input
+                  {...p}
+                  type="color"
+                  value={color}
+                  onChange={(e) => onChange({ ...form, photoBorderColor: e.target.value.toUpperCase() })}
+                  className="h-11 w-24 cursor-pointer rounded-xs border border-field bg-card p-1"
+                />
+              )}
             </Field>
           </div>
           <p className="mt-2 text-xs text-ink-soft">Ukuran dalam piksel pada gambar selebar 1080 px; di HP tamu otomatis menyesuaikan.</p>
         </section>
       </div>
 
-      <div>
+      <div className="self-start lg:sticky lg:top-4">
         <p className="mb-2 text-sm font-semibold">Pratinjau</p>
         <div role="group" aria-label="Contoh isi pratinjau" className="mb-3 flex flex-wrap gap-1.5">
           {([1, 2, 4] as CollageLayout[]).map((n) => (
@@ -193,6 +236,8 @@ export const FramePanel: React.FC = () => {
   );
   const shape = useFrameShape(form?.frameOverlayUrl || '');
   const ratio = shape ? describeRatio(shape.w, shape.h) : null;
+  // The finished picture has the frame's shape, between a Story (9:16) and 4:5.
+  const frameAspect = shape ? clamp(shape.w / shape.h, 9 / 16, 4 / 5) : 9 / 16;
 
   useEffect(() => {
     if (data) setForm(data);
@@ -212,103 +257,130 @@ export const FramePanel: React.FC = () => {
   const isCustom = Boolean(form.frameOverlayUrl) && !presets.some((p) => p.dataUrl === form.frameOverlayUrl);
 
   return (
-    <Panel
-      title="Bingkai acara"
-      description="Bingkai khusus acara Anda di kamera tamu, di samping bingkai putih dan hitam bawaan. Ukurannya 9:16, jadi foto bisa langsung diunggah ke Story Instagram."
-      actions={
-        <Button onClick={() => save.mutate(form)} loading={save.isPending}>
-          Simpan bingkai
-        </Button>
-      }
-      className="mb-6"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-x-6">
-        <Checkbox label="Tawarkan bingkai acara" checked={form.enabled} onChange={(e) => setForm({ ...form, enabled: e.target.checked })} />
-        <Checkbox label="Tampilkan area aman Story" description="Bagian atas dan bawah yang tertutup tampilan Instagram." checked={zones} onChange={(e) => setZones(e.target.checked)} />
-      </div>
+    <>
+      <Panel
+        title="Bingkai acara"
+        description="Bingkai khusus acara Anda di kamera tamu, di samping bingkai putih dan hitam bawaan. Ukurannya 9:16, jadi foto bisa langsung diunggah ke Story Instagram."
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-6">
+          <Checkbox
+            label="Tawarkan bingkai acara"
+            checked={form.enabled}
+            onChange={(e) => setForm({ ...form, enabled: e.target.checked })}
+          />
+          <Checkbox
+            label="Tampilkan area aman Story"
+            description="Bagian atas dan bawah yang tertutup tampilan Instagram."
+            checked={zones}
+            onChange={(e) => setZones(e.target.checked)}
+          />
+        </div>
 
-      {ratio && form.frameOverlayUrl && (
-        <p
-          role="status"
-          className={`mt-2 flex items-start gap-1.5 rounded-sm px-3 py-2 text-sm ${ratio.kind === 'story' ? 'bg-ok-bg text-ok' : 'bg-maybe-bg text-maybe'}`}
-        >
-          {ratio.kind === 'story' ? <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
-          <span>
-            {ratio.kind === 'story'
-              ? `Bingkai yang dipakai berukuran ${ratio.label}.`
-              : `Bingkai yang dipakai berukuran ${ratio.label}. Foto dengan bingkai ini ikut berbentuk ${ratio.kind === 'portrait' ? '4:5' : 'serupa'} dan tidak pas untuk Story Instagram. Pilih salah satu bingkai di bawah, atau unggah bingkai ${FRAME_WIDTH} × ${FRAME_HEIGHT} px.`}
-          </span>
-        </p>
-      )}
+        {ratio && form.frameOverlayUrl && (
+          <p
+            role="status"
+            className={`mt-2 flex items-start gap-1.5 rounded-sm px-3 py-2 text-sm ${ratio.kind === 'story' ? 'bg-ok-bg text-ok' : 'bg-maybe-bg text-maybe'}`}
+          >
+            {ratio.kind === 'story' ? (
+              <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              {ratio.kind === 'story'
+                ? `Bingkai yang dipakai berukuran ${ratio.label}.`
+                : `Bingkai yang dipakai berukuran ${ratio.label}. Foto dengan bingkai ini ikut berbentuk ${ratio.kind === 'portrait' ? '4:5' : 'serupa'} dan tidak pas untuk Story Instagram. Pilih salah satu bingkai di bawah, atau unggah bingkai ${FRAME_WIDTH} × ${FRAME_HEIGHT} px.`}
+            </span>
+          </p>
+        )}
 
-      <fieldset className="mt-5">
-        <legend className="mb-2 text-sm font-semibold">Susunan foto dan bingkai</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {[
-            { front: false, title: 'Bingkai di atas foto', detail: 'Untuk PNG dengan latar transparan. Foto tamu terlihat di belakang bingkai.' },
-            { front: true, title: 'Foto di depan bingkai', detail: 'Untuk bingkai berupa gambar utuh (tidak transparan). Foto tamu ditaruh di atas bingkai, di dalam area yang Anda atur.' },
-          ].map((o) => {
-            const active = Boolean(form.photoInFront) === o.front;
+        <h3 className="mt-6 text-sm font-semibold">1. Pilih bingkai</h3>
+        <div role="radiogroup" aria-label="Pilihan bingkai" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {presets.map((p) => {
+            const active = form.frameOverlayUrl === p.dataUrl;
             return (
-              <label key={o.title} className={`flex cursor-pointer gap-3 rounded-sm border p-3 ${active ? 'border-primary ring-2 ring-primary' : 'border-line hover:border-field'}`}>
-                <input
-                  type="radio"
-                  name="frame-order"
-                  className="mt-1 h-5 w-5 accent-[var(--primary)]"
-                  checked={active}
-                  onChange={() => setForm({ ...form, photoInFront: o.front, photoInset: form.photoInset ?? DEFAULT_INSET })}
-                />
-                <span>
-                  <span className="block font-semibold">{o.title}</span>
-                  <span className="block text-sm text-ink-soft">{o.detail}</span>
+              <button
+                key={p.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setForm({ ...form, frameOverlayUrl: p.dataUrl, frameName: p.name })}
+                className={`rounded-sm border p-2 text-left ${active ? 'border-primary ring-2 ring-primary' : 'border-line hover:border-field'}`}
+              >
+                <span className="relative mx-auto block aspect-[9/16] w-full max-w-40 overflow-hidden rounded-xs bg-[linear-gradient(160deg,#6f6253,#c9b79d_55%,#8a7a68)]">
+                  <img src={p.dataUrl} alt="" className="absolute inset-0 h-full w-full" />
+                  {zones && <SafeZones />}
                 </span>
-              </label>
+                <span className="mt-2 block text-sm font-semibold">{p.name}</span>
+                <span className="block text-xs text-ink-soft">{p.description}</span>
+              </button>
             );
           })}
         </div>
 
-      </fieldset>
-
-      <FramePhotoStyle form={form} onChange={setForm} />
-
-      <div role="radiogroup" aria-label="Pilihan bingkai" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {presets.map((p) => {
-          const active = form.frameOverlayUrl === p.dataUrl;
-          return (
-            <button
-              key={p.id}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              onClick={() => setForm({ ...form, frameOverlayUrl: p.dataUrl, frameName: p.name })}
-              className={`rounded-sm border p-2 text-left ${active ? 'border-primary ring-2 ring-primary' : 'border-line hover:border-field'}`}
-            >
-              <span className="relative mx-auto block aspect-[9/16] w-full max-w-40 overflow-hidden rounded-xs bg-[linear-gradient(160deg,#6f6253,#c9b79d_55%,#8a7a68)]">
-                <img src={p.dataUrl} alt="" className="absolute inset-0 h-full w-full" />
-                {zones && <SafeZones />}
-              </span>
-              <span className="mt-2 block text-sm font-semibold">{p.name}</span>
-              <span className="block text-xs text-ink-soft">{p.description}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="mt-5">
-        <MediaField
-          label="Atau unggah bingkai sendiri"
-          category="general"
-          aspect="story"
-          checker
-          crop={false}
-          maxDimension={2000}
-          maxMB={{ image: 10 }}
-          value={isCustom ? form.frameOverlayUrl : ''}
-          onChange={(url) => setForm({ ...form, frameOverlayUrl: url, frameName: 'Bingkai unggahan' })}
-          hint={`PNG ${FRAME_WIDTH} × ${FRAME_HEIGHT} px (9:16): transparan untuk "Bingkai di atas foto", atau gambar utuh untuk "Foto di depan bingkai". Biarkan ${STORY_SAFE.top} px teratas dan ${STORY_SAFE.bottom} px terbawah bebas dari tulisan penting, karena Instagram menutupinya dengan nama akun dan kolom balas.`}
-          noUrl
-        />
-      </div>
-    </Panel>
+        <div className="mt-5">
+          <MediaField
+            label="Atau unggah bingkai sendiri"
+            category="general"
+            aspect="story"
+            checker
+            crop={false}
+            maxDimension={2000}
+            maxMB={{ image: 10 }}
+            value={isCustom ? form.frameOverlayUrl : ''}
+            onChange={(url) => setForm({ ...form, frameOverlayUrl: url, frameName: 'Bingkai unggahan' })}
+            hint={`PNG ${FRAME_WIDTH} × ${FRAME_HEIGHT} px (9:16): transparan untuk "Bingkai di atas foto", atau gambar utuh untuk "Foto di depan bingkai". Biarkan ${STORY_SAFE.top} px teratas dan ${STORY_SAFE.bottom} px terbawah bebas dari tulisan penting, karena Instagram menutupinya dengan nama akun dan kolom balas.`}
+            noUrl
+          />
+        </div>
+        <h3 className="mt-8 text-sm font-semibold">2. Susunan foto dan bingkai</h3>
+        <fieldset className="mt-5">
+          <legend className="mb-2 text-sm font-semibold">Susunan foto dan bingkai</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[
+              {
+                front: false,
+                title: 'Bingkai di atas foto',
+                detail: 'Untuk PNG dengan latar transparan. Foto tamu terlihat di belakang bingkai.',
+              },
+              {
+                front: true,
+                title: 'Foto di depan bingkai',
+                detail:
+                  'Untuk bingkai berupa gambar utuh (tidak transparan). Foto tamu ditaruh di atas bingkai, di dalam area yang Anda atur.',
+              },
+            ].map((o) => {
+              const active = Boolean(form.photoInFront) === o.front;
+              return (
+                <label
+                  key={o.title}
+                  className={`flex cursor-pointer gap-3 rounded-sm border p-3 ${active ? 'border-primary ring-2 ring-primary' : 'border-line hover:border-field'}`}
+                >
+                  <input
+                    type="radio"
+                    name="frame-order"
+                    className="mt-1 h-5 w-5 accent-[var(--primary)]"
+                    checked={active}
+                    onChange={() => setForm({ ...form, photoInFront: o.front, photoInset: form.photoInset ?? DEFAULT_INSET })}
+                  />
+                  <span>
+                    <span className="block font-semibold">{o.title}</span>
+                    <span className="block text-sm text-ink-soft">{o.detail}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+        <h3 className="mt-8 text-sm font-semibold">3. Ukuran, posisi, dan tampilan foto</h3>
+        <FramePhotoStyle form={form} onChange={setForm} frameAspect={frameAspect} />
+      </Panel>
+      <SaveBar
+        dirty={JSON.stringify(form) !== JSON.stringify(data)}
+        saving={save.isPending}
+        onSave={() => save.mutate(form)}
+        onDiscard={() => data && setForm(data)}
+      />
+    </>
   );
 };

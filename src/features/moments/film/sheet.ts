@@ -15,7 +15,7 @@ export function sheetFor(n: CollageLayout, opts: { frameOn: boolean; story: bool
     gap: frameOn ? layout.gap : undefined,
     border: frameOn ? layout.border : undefined,
     borderColor: layout.borderColor,
-    ...(inArea ? { aspect: areaAspect, transparent: true } : { window: frameOn ? layout.area : null }),
+    ...(inArea ? { aspect: areaAspect, transparent: true, flush: true } : { window: frameOn ? layout.area : null }),
   });
   return { spec, inArea, areaAspect };
 }

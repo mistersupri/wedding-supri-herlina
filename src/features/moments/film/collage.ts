@@ -43,6 +43,8 @@ export interface CollageOptions {
   borderColor?: string;
   /** Leave the sheet's background clear, so the frame shows through the gaps (photo placed in the couple's own area). */
   transparent?: boolean;
+  /** The sheet is already the couple's photo area: the photos fill it edge to edge, with no margin of their own. */
+  flush?: boolean;
 }
 
 export function collageSpec(layout: CollageLayout, story: boolean, width = SHEET_WIDTH, options: CollageOptions = {}): CollageSpec {
@@ -56,8 +58,8 @@ export function collageSpec(layout: CollageLayout, story: boolean, width = SHEET
   // The usable region: a clear window of the frame, else the whole sheet with a margin (a Story also keeps clear of
   // the top and bottom, where Instagram puts its own buttons).
   const win = options.window;
-  const side = Math.round(width * (win ? 0.03 : 0.05));
-  const vertical = win ? Math.round(width * 0.03) : story ? Math.round(height * 0.08) : side;
+  const side = options.flush ? 0 : Math.round(width * (win ? 0.03 : 0.05));
+  const vertical = options.flush ? 0 : win ? Math.round(width * 0.03) : story ? Math.round(height * 0.08) : side;
   const region = win
     ? { x: Math.round(win.x * width), y: Math.round(win.y * height), w: Math.round(win.w * width), h: Math.round(win.h * height) }
     : { x: 0, y: 0, w: width, h: height };
